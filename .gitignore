@@ -1,0 +1,17 @@
+/build/
+/build-msvc/
+/build*/
+/out/
+/dist/
+/Data/
+portable.txt
+/.vs/
+/.vscode/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+*.log
+
+# Notes personnelles, hors depot
+GAIN DE TIME.txt
