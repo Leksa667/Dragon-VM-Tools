@@ -2,7 +2,7 @@
 
 **Launch, create and destroy disposable Windows, Linux and Android test machines from one fast native dashboard.**
 
-> Version **1.1.0** · Windows 10/11 x64 · C++20 · Direct2D · MIT · no installer, no account, no telemetry
+> Version **1.1.1** · Windows 10/11 x64 · C++20 · Direct2D · MIT · no installer, no account, no telemetry
 
 [Français](#français) · [English](#english)
 

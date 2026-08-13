@@ -2,6 +2,18 @@
 
 Le projet suit le versionnage sémantique `MAJEURE.MINEURE.CORRECTIF`. Depuis la 1.1.0, la version est définie une seule fois dans `project(... VERSION ...)` et propagée à l’interface, à la CLI et aux métadonnées Windows par `configure_file`.
 
+## 1.1.1 — 2026-08-13
+
+### Ajouté
+
+- Signature sonore à l’ouverture et à la fermeture, générée en mémoire (accord do-mi-sol, 0,72 s, aucun fichier embarqué) : jouée 1,3 s après l’affichage de la fenêtre, et à l’envers à la fermeture. Portée depuis `Lks_CS2_KM_UM`. La fenêtre est masquée immédiatement à la fermeture et le processus ne se termine qu’une fois le son écoulé.
+- La pastille de la barre latérale affiche `LKS` et ouvre https://www.github.com/Leksa667 au clic, avec survol, curseur main et anneau de focus clavier.
+
+### Modifié
+
+- Ajout de la licence MIT (`LICENSE`).
+- Suppression des commentaires dans `src/` et `tests/`. Les points qui évitaient une régression sont conservés dans la section « Pièges connus » de `docs/ARCHITECTURE.md`.
+
 ## 1.1.0 — 2026-08-13
 
 ### Corrigé

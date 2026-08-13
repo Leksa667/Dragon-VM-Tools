@@ -16,6 +16,8 @@
 #include <windows.h>
 #include <windowsx.h>
 
+#include <mmsystem.h>
+
 namespace dvm {
 using namespace dvm::ui;
 namespace {
@@ -23,6 +25,62 @@ namespace {
 constexpr UINT WM_JOB_DONE = WM_APP + 1;
 constexpr UINT WM_JOB_STEP = WM_APP + 2;
 constexpr UINT_PTR TIMER_FRAME = 1;
+constexpr UINT_PTR TIMER_CHIME = 2;
+constexpr UINT_PTR TIMER_EXIT = 3;
+constexpr UINT CHIME_DELAY_MS = 1300;
+constexpr UINT CHIME_TAIL_MS = 740;
+constexpr wchar_t kBrandUrl[] = L"https://www.github.com/Leksa667";
+
+std::vector<BYTE> g_chime;
+
+void play_chime(bool reversed) {
+  constexpr int rate = 44100;
+  constexpr float duration = 0.72f;
+  constexpr int samples = static_cast<int>(rate * duration);
+  constexpr int data_bytes = samples * 2;
+  g_chime.clear();
+  g_chime.reserve(44 + data_bytes);
+  const auto bytes = [](auto value, int count, std::vector<BYTE> &out) {
+    for (int i = 0; i < count; ++i)
+      out.push_back(static_cast<BYTE>((value >> (i * 8)) & 0xFF));
+  };
+  const auto tag = [](const char *value, std::vector<BYTE> &out) {
+    for (int i = 0; i < 4; ++i)
+      out.push_back(static_cast<BYTE>(value[i]));
+  };
+  tag("RIFF", g_chime);
+  bytes(36 + data_bytes, 4, g_chime);
+  tag("WAVE", g_chime);
+  tag("fmt ", g_chime);
+  bytes(16, 4, g_chime);
+  bytes(1, 2, g_chime);
+  bytes(1, 2, g_chime);
+  bytes(rate, 4, g_chime);
+  bytes(rate * 2, 4, g_chime);
+  bytes(2, 2, g_chime);
+  bytes(16, 2, g_chime);
+  tag("data", g_chime);
+  bytes(data_bytes, 4, g_chime);
+  for (int i = 0; i < samples; ++i) {
+    const float t = static_cast<float>(i) / rate;
+    const float attack = std::min(1.0f, t / 0.055f);
+    const float release = std::clamp((duration - t) / 0.42f, 0.0f, 1.0f);
+    const float envelope = attack * release * release;
+    const float shimmer = 0.58f * std::sin(2.0f * 3.14159265f * 523.25f * t) +
+                          0.27f * std::sin(2.0f * 3.14159265f * 659.25f * t) +
+                          0.15f * std::sin(2.0f * 3.14159265f * 783.99f * t);
+    const short sample = static_cast<short>(shimmer * envelope * 5600.0f);
+    bytes(static_cast<unsigned short>(sample), 2, g_chime);
+  }
+  if (reversed)
+    for (int left = 44, right = 44 + data_bytes - 2; left < right;
+         left += 2, right -= 2) {
+      std::swap(g_chime[left], g_chime[right]);
+      std::swap(g_chime[left + 1], g_chime[right + 1]);
+    }
+  PlaySoundW(reinterpret_cast<LPCWSTR>(g_chime.data()), nullptr,
+             SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+}
 
 enum : int {
   W_NONE = 0,
@@ -44,6 +102,7 @@ enum : int {
   W_CREATE,
   W_DETECT,
   W_LANG,
+  W_BRAND,
   W_PANEL_OK = 60,
   W_PANEL_CANCEL,
   W_PANEL_ISO,
@@ -134,6 +193,7 @@ struct App {
   std::atomic<bool> busy{false};
   Job job = Job::None;
   bool timer_on = false;
+  bool closing = false;
   LARGE_INTEGER frequency{}, previous{};
 };
 
@@ -394,6 +454,8 @@ void build_layout(App &a) {
     layout_panel(a);
     return;
   }
+
+  push_zone(a, W_BRAND, rect_of(26.0f, 26.0f, 40.0f, 40.0f));
 
   const int nav_ids[3] = {W_NAV_MACHINES, W_NAV_SESSION, W_NAV_DIAGNOSTICS};
   for (int i = 0; i < 3; ++i)
@@ -710,8 +772,15 @@ void draw_rail(App &a) {
   r.fill(rect_of(theme::rail_w - 1.0f, 0, 1.0f, size.height), theme::stroke);
 
   const D2D1_RECT_F mark = rect_of(26.0f, 26.0f, 40.0f, 40.0f);
+  const float brand = hover_of(a, W_BRAND);
+  if (brand > 0.01f)
+    r.shadow(inset(mark, 4.0f, 2.0f), 12.0f, 9.0f, 0.45f * brand);
   r.gradient_round(mark, 12.0f, theme::accent_hi, theme::accent);
-  r.text(L"D", mark, FontTitle, theme::accent_ink, AlignCenter);
+  if (brand > 0.01f)
+    r.fill_round(mark, 12.0f, theme::alpha(theme::text_hi, 0.16f * brand));
+  if (a.focused == W_BRAND && a.keyboard)
+    r.stroke_round(inset(mark, -2.5f, -2.5f), 14.5f, theme::accent_hi, 2.0f);
+  r.text(L"LKS", mark, FontBodyStrong, theme::accent_ink, AlignCenter);
   r.text(L"Dragon VM Tools", rect_of(78.0f, 24.0f, 150.0f, 22.0f), FontSubtitle,
          theme::text_hi);
   r.text(std::wstring(L"v") + DVM_VERSION_STR, rect_of(78.0f, 45.0f, 150.0f, 20.0f),
@@ -1775,6 +1844,9 @@ void activate(App &a, int id) {
   case W_LANG:
     switch_language(a);
     break;
+  case W_BRAND:
+    ShellExecuteW(a.window, L"open", kBrandUrl, nullptr, nullptr, SW_SHOWNORMAL);
+    break;
   case W_IMPORT:
     import_template(a);
     break;
@@ -2054,10 +2126,18 @@ LRESULT CALLBACK window_proc(HWND w, UINT message, WPARAM wp, LPARAM lp) {
     ChangeWindowMessageFilterEx(w, 0x0049, MSGFLT_ALLOW, nullptr);
     QueryPerformanceFrequency(&a.frequency);
     wake(a);
+    SetTimer(w, TIMER_CHIME, CHIME_DELAY_MS, nullptr);
     SetWindowPos(w, nullptr, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
     return 0;
   }
+
+  case WM_SETCURSOR:
+    if (LOWORD(lp) == HTCLIENT && a.hot == W_BRAND) {
+      SetCursor(LoadCursorW(nullptr, IDC_HAND));
+      return TRUE;
+    }
+    break;
 
   case WM_CTLCOLOREDIT: {
     auto dc = reinterpret_cast<HDC>(wp);
@@ -2163,6 +2243,16 @@ LRESULT CALLBACK window_proc(HWND w, UINT message, WPARAM wp, LPARAM lp) {
   }
 
   case WM_TIMER:
+    if (wp == TIMER_CHIME) {
+      KillTimer(w, TIMER_CHIME);
+      play_chime(false);
+      return 0;
+    }
+    if (wp == TIMER_EXIT) {
+      KillTimer(w, TIMER_EXIT);
+      DestroyWindow(w);
+      return 0;
+    }
     if (wp == TIMER_FRAME) {
       LARGE_INTEGER now{};
       QueryPerformanceCounter(&now);
@@ -2291,10 +2381,19 @@ LRESULT CALLBACK window_proc(HWND w, UINT message, WPARAM wp, LPARAM lp) {
       wake(a);
       return 0;
     }
-    DestroyWindow(w);
+    if (!a.closing) {
+      a.closing = true;
+      KillTimer(w, TIMER_CHIME);
+      play_chime(true);
+      close_panel(a);
+      ShowWindow(w, SW_HIDE);
+      SetTimer(w, TIMER_EXIT, CHIME_TAIL_MS, nullptr);
+    }
     return 0;
 
   case WM_DESTROY:
+    KillTimer(w, TIMER_CHIME);
+    KillTimer(w, TIMER_EXIT);
     if (a.timer_on)
       KillTimer(w, TIMER_FRAME);
     a.render.destroy();

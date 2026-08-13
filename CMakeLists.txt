@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(DragonVMTools VERSION 1.1.0 LANGUAGES CXX)
+project(DragonVMTools VERSION 1.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,7 +27,7 @@ option(DVM_ELEVATE "Exiger l'élévation UAC au démarrage" OFF)
 if(DVM_ELEVATE)
     target_link_options(DragonVMTools PRIVATE "/MANIFESTUAC:level='requireAdministrator' uiAccess='false'")
 endif()
-target_link_libraries(DragonVMTools PRIVATE comctl32 shell32 shlwapi ole32 advapi32 dwmapi uxtheme d2d1 dwrite user32 gdi32)
+target_link_libraries(DragonVMTools PRIVATE comctl32 shell32 shlwapi ole32 advapi32 dwmapi uxtheme d2d1 dwrite user32 gdi32 winmm)
 
 enable_testing()
 add_executable(DragonVMToolsTests tests/tests.cpp ${DVM_CORE_SOURCES})
