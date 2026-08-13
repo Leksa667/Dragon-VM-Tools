@@ -23,6 +23,16 @@ int main() {
   check(quote_arg(L"a\"b") == L"\"a\\\"b\"", "quoted inner quote");
 
   check(make_provider(Provider::Unknown) == nullptr, "unknown provider has no adapter");
+
+  {
+    Session stuck;
+    stuck.id = L"stuck";
+    stuck.provider = Provider::LDPlayer;
+    stuck.state = SessionState::Failed;
+    check(IVmProvider::nothing_created(stuck), "empty provider_ref detected");
+    stuck.provider_ref = L"Dragon_x";
+    check(!IVmProvider::nothing_created(stuck), "filled provider_ref detected");
+  }
   check(make_provider(Provider::VMware) != nullptr, "vmware adapter exists");
   check(make_provider(Provider::LDPlayer)->kind() == Provider::LDPlayer,
         "ldplayer adapter kind");
@@ -90,6 +100,18 @@ int main() {
   unsafe.state = SessionState::Running;
   unsafe.root = base / L"outside";
   check(!store.save_session(unsafe, error), "unsafe session rejected");
+
+  Session failed;
+  failed.id = L"f1";
+  failed.template_id = L"id";
+  failed.provider = Provider::LDPlayer;
+  failed.state = SessionState::Failed;
+  failed.root = paths.sessions / L"f1";
+  failed.exchange = paths.sessions / L"f1" / L"Exchange";
+  fs::create_directories(failed.exchange);
+  check(store.save_session(failed, error), "save failed session");
+  check(store.clear_session(failed, error), "failed session can be cleared");
+  check(!fs::exists(failed.root), "failed session directory removed");
 
   Session session;
   session.id = L"s1";

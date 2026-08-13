@@ -41,6 +41,7 @@ public:
     virtual bool stop(const Session&, std::wstring&) const = 0;
     virtual bool transfer(const Session&, const fs::path&, std::wstring&) const { return true; }
     virtual bool destroy(const Session&, const AppPaths&, std::wstring&) const;
+    static bool nothing_created(const Session& s) { return s.provider_ref.empty(); }
     virtual bool running(const Session&) const { return false; }
     virtual std::vector<VmCandidate> discover() const { return {}; }
     virtual bool supports_create() const { return false; }

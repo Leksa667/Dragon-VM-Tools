@@ -2,6 +2,18 @@
 
 Le projet suit le versionnage sémantique `MAJEURE.MINEURE.CORRECTIF`. Depuis la 1.1.0, la version est définie une seule fois dans `project(... VERSION ...)` et propagée à l’interface, à la CLI et aux métadonnées Windows par `configure_file`.
 
+## 1.1.2 — 2026-08-13
+
+### Corrigé
+
+- **`ldconsole copy` réussit en renvoyant un code de sortie non nul.** L'instance était bien créée mais le lancement était déclaré en échec, `provider_ref` restait vide et le clone devenait orphelin dans LDPlayer. Le succès du clonage est désormais vérifié en relisant `list2`, pas en se fiant au code de sortie.
+- **Une session dont le clonage a échoué ne pouvait plus jamais être arrêtée ni nettoyée.** `provider_ref` étant vide, `ldconsole quit --name ""` répondait « player don't exist » et l'erreur empêchait d'atteindre `clear_session` : le seul recours était d'éditer les fichiers à la main. L'arrêt et la destruction retrouvent maintenant le clone à partir de l'identifiant de session, y compris sous son ancien nom, et n'échouent plus quand il n'y a rien à supprimer.
+- Arrêt et destruction rendus idempotents : « n'existe pas », « déjà éteinte » et équivalents VMware, VirtualBox et LDPlayer sont traités comme un succès.
+- La suppression LDPlayer est confirmée par relecture de la liste au lieu du code de sortie.
+- Noms de clones raccourcis et purement alphanumériques (`Dragon_5426689C00`) : les anciens noms de 30 caractères issus de l'identifiant complet approchaient les limites des moteurs.
+- Les codes de sortie négatifs s'affichent signés (`-1001`) au lieu de `4294966295`.
+- Le panneau ÉTAT n'annonce plus « Clone temporaire actif » quand aucun clone n'a été créé.
+
 ## 1.1.1 — 2026-08-13
 
 ### Ajouté

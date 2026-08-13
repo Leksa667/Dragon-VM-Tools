@@ -50,6 +50,33 @@ bool contains_ci(const std::wstring &haystack, const std::wstring &needle) {
   return lower(haystack).find(lower(needle)) != std::wstring::npos;
 }
 
+std::wstring alnum_tail(const std::wstring &value, size_t count) {
+  std::wstring compact;
+  for (wchar_t c : value)
+    if (iswalnum(c))
+      compact += c;
+  return compact.size() > count ? compact.substr(compact.size() - count) : compact;
+}
+
+std::wstring clone_name(const wchar_t *prefix, const std::wstring &session_id) {
+  return prefix + alnum_tail(session_id, 10);
+}
+
+std::wstring exit_code_text(unsigned long code) {
+  const long value = static_cast<long>(code);
+  return value < 0 ? std::to_wstring(value) : std::to_wstring(code);
+}
+
+bool already_gone(const std::wstring &output) {
+  for (const wchar_t *pattern :
+       {L"could not find", L"does not exist", L"don't exist", L"not exist",
+        L"no such", L"not powered on", L"not currently running",
+        L"is not running"})
+    if (contains_ci(output, pattern))
+      return true;
+  return false;
+}
+
 std::wstring unquote(std::wstring v) {
   if (v.size() >= 2 && v.front() == L'"' && v.back() == L'"')
     return v.substr(1, v.size() - 2);
@@ -208,7 +235,7 @@ public:
                               L"-T ws clone " + quote_arg(t.source.wstring()) +
                                   L" " + quote_arg(target.wstring()) +
                                   L" linked -snapshot=" + quote_arg(kBaseSnapshot) +
-                                  L" -cloneName=" + quote_arg(L"Dragon-" + s.id),
+                                  L" -cloneName=" + quote_arg(clone_name(L"Dragon-", s.id)),
                               true, true, kTimeoutCreate);
     if (!result.ok()) {
       e = describe_failure(result, S_ErrCloneVmware);
@@ -232,10 +259,12 @@ public:
   }
 
   bool stop(const Session &s, std::wstring &e) const override {
+    if (nothing_created(s))
+      return true;
     auto result = run_process(tool(),
                               L"-T ws stop " + quote_arg(s.provider_ref) + L" soft",
                               true, true, kTimeoutControl);
-    if (!result.ok() && !contains_ci(result.output, L"not powered on")) {
+    if (!result.ok() && !already_gone(result.output)) {
       auto hard = run_process(tool(),
                               L"-T ws stop " + quote_arg(s.provider_ref) + L" hard",
                               true, true, kTimeoutControl);
@@ -251,12 +280,14 @@ public:
                std::wstring &e) const override {
     if (!IVmProvider::destroy(s, p, e))
       return false;
+    if (nothing_created(s))
+      return true;
     if (s.mode == LaunchMode::Snapshot)
       return true;
     auto result =
         run_process(tool(), L"-T ws deleteVM " + quote_arg(s.provider_ref), true,
                     true, kTimeoutControl);
-    if (!result.ok() && !contains_ci(result.output, L"could not find"))
+    if (!result.ok() && !already_gone(result.output))
       append_log(p, L"deleteVM VMware refusé : " + last_lines(result.output, 2));
     return true;
   }
@@ -460,7 +491,7 @@ public:
     fs::create_directories(s.root, ec);
     if (!ensure_snapshot(master, kBaseSnapshot, e))
       return false;
-    const std::wstring name = L"Dragon-" + s.id;
+    const std::wstring name = clone_name(L"Dragon-", s.id);
     auto result = run_process(tool(),
                               L"clonevm " + quote_arg(master) + L" --name " +
                                   quote_arg(name) + L" --basefolder " +
@@ -494,15 +525,15 @@ public:
   }
 
   bool stop(const Session &s, std::wstring &e) const override {
+    const std::wstring name = reference(s);
     auto result = run_process(tool(),
-                              L"controlvm " + quote_arg(s.provider_ref) +
-                                  L" acpipowerbutton",
+                              L"controlvm " + quote_arg(name) + L" acpipowerbutton",
                               true, true, kTimeoutControl);
-    if (!result.ok() && !contains_ci(result.output, L"not currently running")) {
+    if (!result.ok() && !already_gone(result.output)) {
       auto hard = run_process(tool(),
-                              L"controlvm " + quote_arg(s.provider_ref) + L" poweroff",
-                              true, true, kTimeoutControl);
-      if (!hard.ok()) {
+                              L"controlvm " + quote_arg(name) + L" poweroff", true,
+                              true, kTimeoutControl);
+      if (!hard.ok() && !already_gone(hard.output)) {
         e = describe_failure(result, S_ErrStopVbox);
         return false;
       }
@@ -514,22 +545,25 @@ public:
                std::wstring &e) const override {
     if (!IVmProvider::destroy(s, p, e))
       return false;
+    const std::wstring name = reference(s);
     if (s.mode == LaunchMode::Snapshot) {
       run_process(tool(),
-                  L"sharedfolder remove " + quote_arg(s.provider_ref) +
-                      L" --name DragonDrop",
+                  L"sharedfolder remove " + quote_arg(name) + L" --name DragonDrop",
                   true, true, kTimeoutQuick);
       return true;
     }
     auto result = run_process(tool(),
-                              L"unregistervm " + quote_arg(s.provider_ref) +
-                                  L" --delete",
-                              true, true, kTimeoutCreate);
-    if (!result.ok() && !contains_ci(result.output, L"could not find")) {
+                              L"unregistervm " + quote_arg(name) + L" --delete", true,
+                              true, kTimeoutCreate);
+    if (!result.ok() && !already_gone(result.output)) {
       e = describe_failure(result, S_ErrDeleteVbox);
       return false;
     }
     return true;
+  }
+
+  std::wstring reference(const Session &s) const {
+    return s.provider_ref.empty() ? clone_name(L"Dragon-", s.id) : s.provider_ref;
   }
 
   bool running(const Session &s) const override {
@@ -731,14 +765,14 @@ public:
   bool clone(const Template &t, Session &s, std::wstring &e) const override {
     std::error_code ec;
     fs::create_directories(s.root, ec);
-    const std::wstring name = L"Dragon_" + s.id;
+    const std::wstring name = clone_name(L"Dragon_", s.id);
     auto result = run_process(tool(),
                               L"copy --name " + quote_arg(name) + L" --from " +
                                   quote_arg(t.source.wstring()),
                               true, true, kTimeoutCreate);
-    if (!result.ok()) {
-      e = describe_failure(result, tr(S_ErrCloneLd) +
-                                       t.source.wstring());
+    if (!instance_exists(name)) {
+      e = describe_failure(result, tr(S_ErrCloneLd) + t.source.wstring()) +
+          tr(S_HintLdCopy);
       return false;
     }
     s.provider_ref = name;
@@ -761,9 +795,12 @@ public:
   }
 
   bool stop(const Session &s, std::wstring &e) const override {
-    auto result = run_process(tool(), L"quit --name " + quote_arg(s.provider_ref),
-                              true, true, kTimeoutControl);
-    if (!result.ok()) {
+    const std::wstring name = reference(s);
+    if (!instance_exists(name))
+      return true;
+    auto result = run_process(tool(), L"quit --name " + quote_arg(name), true, true,
+                              kTimeoutControl);
+    if (!result.ok() && !already_gone(result.output)) {
       e = describe_failure(result, S_ErrStopLd);
       return false;
     }
@@ -797,9 +834,12 @@ public:
       return false;
     if (s.mode == LaunchMode::Snapshot)
       return true;
-    auto result = run_process(tool(), L"remove --name " + quote_arg(s.provider_ref),
-                              true, true, kTimeoutControl);
-    if (!result.ok()) {
+    const std::wstring name = reference(s);
+    if (!instance_exists(name))
+      return true;
+    auto result = run_process(tool(), L"remove --name " + quote_arg(name), true,
+                              true, kTimeoutControl);
+    if (instance_exists(name)) {
       e = describe_failure(result, S_ErrDeleteLd);
       return false;
     }
@@ -808,9 +848,50 @@ public:
 
   bool running(const Session &s) const override {
     auto result = run_process(tool(),
-                              L"isrunning --name " + quote_arg(s.provider_ref), true,
+                              L"isrunning --name " + quote_arg(reference(s)), true,
                               true, kTimeoutQuick);
     return result.ok() && contains_ci(result.output, L"running");
+  }
+
+  std::vector<std::wstring> instance_names() const {
+    std::vector<std::wstring> names;
+    if (!detect().available)
+      return names;
+    auto list = run_process(tool(), L"list2", true, true, kTimeoutQuick);
+    if (!list.ok())
+      return names;
+    for (const auto &row : split_lines(list.output)) {
+      const auto separator = row.find(L',');
+      if (separator == std::wstring::npos)
+        continue;
+      std::wstring entry = row.substr(separator + 1);
+      if (const auto next = entry.find(L','); next != std::wstring::npos)
+        entry = entry.substr(0, next);
+      if (!entry.empty())
+        names.push_back(entry);
+    }
+    return names;
+  }
+
+  bool instance_exists(const std::wstring &name) const {
+    if (name.empty())
+      return false;
+    for (const auto &entry : instance_names())
+      if (entry == name)
+        return true;
+    return false;
+  }
+
+  std::wstring reference(const Session &s) const {
+    if (!s.provider_ref.empty())
+      return s.provider_ref;
+    const std::wstring tail = alnum_tail(s.id, 10);
+    if (tail.empty())
+      return {};
+    for (const auto &entry : instance_names())
+      if (entry.rfind(L"Dragon", 0) == 0 && alnum_tail(entry, tail.size()) == tail)
+        return entry;
+    return clone_name(L"Dragon_", s.id);
   }
 
   std::vector<VmCandidate> discover() const override {
@@ -888,7 +969,7 @@ std::wstring describe_failure(const ProcessResult &r, std::wstring_view action) 
   else if (!r.error.empty())
     message += L" : " + r.error;
   else
-    message += L" (code " + std::to_wstring(r.exit_code) + L").";
+    message += L" (code " + exit_code_text(r.exit_code) + L").";
   if (const auto tail = last_lines(r.output, 2); !tail.empty())
     message += L" — " + tail;
   return message;

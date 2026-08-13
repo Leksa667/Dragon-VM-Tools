@@ -841,9 +841,10 @@ void draw_rail(App &a) {
            state_color(a.session->state));
     r.text(a.session->id, rect_of(card.left + 16.0f, card.top + 64.0f, inner, 20.0f),
            FontCaption, theme::text_dim);
-    r.text(tr(S_ActiveClone),
-           rect_of(card.left + 16.0f, card.top + 86.0f, inner, 20.0f), FontCaption,
-           theme::text_faint);
+    r.paragraph(a.session->provider_ref.empty() ? tr(S_NoCloneCreated)
+                                                : tr(S_ActiveClone),
+                rect_of(card.left + 16.0f, card.top + 84.0f, inner, 34.0f),
+                FontCaption, theme::text_faint);
   } else {
     r.text(tr(S_NoSession), title, FontSubtitle, theme::text);
     r.paragraph(tr(S_HostIntact),

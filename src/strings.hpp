@@ -55,6 +55,14 @@ namespace dvm {
     L"Le poste hôte reste intact tant qu'aucun clone n'est lancé.",                     \
     L"The host stays untouched until a clone is started.")                              \
   X(ActiveClone, L"Clone temporaire actif", L"Temporary clone active")                 \
+  X(NoCloneCreated,                                                                    \
+    L"Aucun clone créé — nettoyez la session",                                          \
+    L"No clone created — clean up the session")                                         \
+  X(HintLdCopy,                                                                        \
+    L" Vérifiez que l'instance source existe et qu'elle est éteinte, et que le nom "    \
+    L"reste court.",                                                                    \
+    L" Check that the source instance exists, is powered off, and that the name "      \
+    L"stays short.")                                                                    \
   X(EmptyMachinesTitle, L"Aucune machine enregistrée", L"No machine registered")       \
   X(EmptyMachinesBody,                                                                 \
     L"Importez un .vmx, un .vbox ou une instance LDPlayer, détectez les machines "     \
