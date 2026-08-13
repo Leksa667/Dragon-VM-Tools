@@ -1,5 +1,4 @@
 #include <windows.h>
-// shellapi.h dépend des types déclarés par windows.h : cet ordre est imposé.
 #include <shellapi.h>
 
 #include "core.hpp"
@@ -19,10 +18,6 @@ HANDLE g_console = INVALID_HANDLE_VALUE;
 void attach_console() {
   if (!AttachConsole(ATTACH_PARENT_PROCESS))
     AllocConsole();
-  // Un binaire /SUBSYSTEM:WINDOWS démarre sans handles standard : après
-  // AttachConsole il faut rouvrir CONOUT$ et le réinstaller soi-même.
-  // Une sortie redirigée (> fichier, | pipe) fournit déjà un handle valide :
-  // il faut la respecter plutôt que d'écrire dans la console.
   g_console = GetStdHandle(STD_OUTPUT_HANDLE);
   if (!g_console || g_console == INVALID_HANDLE_VALUE) {
     g_console = CreateFileW(L"CONOUT$", GENERIC_WRITE, FILE_SHARE_WRITE, nullptr,
@@ -39,8 +34,6 @@ void say(const std::wstring &text) {
   if (g_console == INVALID_HANDLE_VALUE)
     return;
   DWORD written = 0;
-  // WriteConsoleW évite toute conversion de page de code sur un vrai console ;
-  // sur un flux redirigé on repasse par de l'UTF-8.
   if (!WriteConsoleW(g_console, text.c_str(), static_cast<DWORD>(text.size()),
                      &written, nullptr)) {
     const std::string bytes = to_utf8(text);
@@ -83,8 +76,6 @@ unsigned number(const std::wstring &text, unsigned fallback) {
   }
 }
 
-// Le moteur est porté par la session ; le modèle n'est qu'un repli pour les
-// sessions écrites avant le schéma v2.
 Provider provider_of(const Session &s, const std::vector<Template> &templates) {
   if (s.provider != Provider::Unknown)
     return s.provider;

@@ -2,7 +2,7 @@
 
 **Launch, create and destroy disposable Windows, Linux and Android test machines from one fast native dashboard.**
 
-> Version **1.1.0** · Windows 10/11 x64 · C++20 · Direct2D · no installer, no account, no telemetry
+> Version **1.1.0** · Windows 10/11 x64 · C++20 · Direct2D · MIT · no installer, no account, no telemetry
 
 [Français](#français) · [English](#english)
 
@@ -173,4 +173,6 @@ When reporting a bug, include the provider and version, the guest OS, reproducti
 
 ## License
 
-No open-source license has been selected yet. Add a `LICENSE` file if you want others to use, modify or redistribute the code under explicit terms. VMware, VirtualBox and LDPlayer remain third-party products governed by their own licenses.
+Released under the [MIT License](LICENSE) — use, modify and redistribute freely, including commercially, as long as the copyright notice is kept.
+
+VMware Workstation, Oracle VirtualBox and LDPlayer are third-party products governed by their own licenses. Dragon VM Tools only drives their public command-line tools; it bundles and redistributes none of them.

@@ -73,8 +73,6 @@ private:
   ID2D1LinearGradientBrush *gradient_ = nullptr;
   D2D1_COLOR_F gradient_from_{}, gradient_to_{};
   IDWriteTextFormat *formats_[FontCount * 3 * 2] = {};
-  // Mesurer du texte alloue un IDWriteTextLayout : le layout est reconstruit à
-  // chaque image, donc les largeurs sont mémorisées une fois pour toutes.
   mutable std::unordered_map<std::wstring, float> widths_[FontCount];
 };
 

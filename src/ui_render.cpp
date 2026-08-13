@@ -207,8 +207,6 @@ void Renderer::fill_circle(float cx, float cy, float radius,
 
 void Renderer::shadow(const D2D1_RECT_F &r, float radius, float spread,
                       float strength) {
-  // Quatre bandes suffisent visuellement : sept doublaient le surdessin des
-  // cartes survolées sans différence perceptible.
   const int layers = 4;
   for (int i = layers; i >= 1; --i) {
     const float grow = spread * static_cast<float>(i) / layers;
@@ -256,8 +254,6 @@ void Renderer::gradient_round(const D2D1_RECT_F &r, float radius,
   target_->FillRoundedRectangle(D2D1::RoundedRect(r, radius, radius), gradient_);
 }
 
-// Les drapeaux sont tracés en vectoriel : nets à tout DPI, indépendants des
-// polices emoji du système et lisibles à 22 pixels de large.
 void Renderer::flag_france(const D2D1_RECT_F &r) {
   const float w = r.right - r.left;
   const float band = w / 3.0f;
@@ -280,12 +276,10 @@ void Renderer::flag_uk(const D2D1_RECT_F &r) {
 
   push_clip(r);
   fill(r, blue);
-  // Sautoir de Saint-André, blanc puis rouge.
   line(r.left, r.top, r.right, r.bottom, white, h * 0.30f);
   line(r.left, r.bottom, r.right, r.top, white, h * 0.30f);
   line(r.left, r.top, r.right, r.bottom, red, h * 0.12f);
   line(r.left, r.bottom, r.right, r.top, red, h * 0.12f);
-  // Croix de Saint-Georges, bordée de blanc.
   fill(D2D1::RectF(cx - w * 0.17f, r.top, cx + w * 0.17f, r.bottom), white);
   fill(D2D1::RectF(r.left, cy - h * 0.17f, r.right, cy + h * 0.17f), white);
   fill(D2D1::RectF(cx - w * 0.10f, r.top, cx + w * 0.10f, r.bottom), red);

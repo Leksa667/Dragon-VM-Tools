@@ -147,8 +147,6 @@ private:
   mutable std::optional<ProviderStatus> cached_;
 };
 
-// --------------------------------------------------------------------- VMware
-
 class VMwareProvider final : public CachedProvider {
 public:
   Provider kind() const override { return Provider::VMware; }
@@ -406,8 +404,6 @@ private:
                 true, true, kTimeoutQuick);
   }
 };
-
-// ----------------------------------------------------------------- VirtualBox
 
 class VBoxProvider final : public CachedProvider {
 public:
@@ -692,8 +688,6 @@ private:
         .ok();
   }
 };
-
-// ------------------------------------------------------------------ LDPlayer
 
 class LDProvider final : public CachedProvider {
 public:

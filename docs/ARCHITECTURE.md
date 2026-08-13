@@ -55,6 +55,16 @@ Pour enregistrer un moteur, ajouter sa valeur à `Provider`, ses conversions, sa
 - Toutes les tailles sont exprimées en DIP ; le facteur d’échelle est porté par `ID2D1HwndRenderTarget::SetDpi`.
 - Une image n’est calculée que lorsqu’une animation est active ; le timer s’arrête ensuite de lui-même.
 
+## Pièges connus
+
+Le code ne porte pas de commentaires ; ces quelques points, qui ont déjà coûté une régression, sont documentés ici.
+
+- Dans `main.cpp`, `windows.h` doit être inclus **avant** `shellapi.h` : ce dernier utilise des types qu’il ne déclare pas et un tri alphabétique des `#include` casse la compilation.
+- Ne jamais réintroduire `std::wofstream` / `std::wifstream` : leur conversion par défaut échoue au premier caractère hors Latin-1 et tronque le fichier silencieusement. Tout passe par `read_text` / `write_text_atomic`.
+- Un binaire `/SUBSYSTEM:WINDOWS` démarre sans handles standard. Après `AttachConsole`, il faut réinstaller la sortie ; une sortie déjà redirigée doit être respectée plutôt que remplacée par `CONOUT$`.
+- `build_layout` mesure du texte : ne jamais le rappeler inconditionnellement depuis `WM_MOUSEMOVE`, poser `layout_dirty`.
+- Les opérations qui peuvent durer (copie de fichiers, commandes moteur) ne s’exécutent jamais sur le thread de dessin ; elles passent par `run_job`.
+
 ## Qualité et sécurité
 
 - Compiler avec `/W4`, `/permissive-`, C++20 et runtime statique.

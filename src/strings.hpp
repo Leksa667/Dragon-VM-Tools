@@ -4,7 +4,6 @@
 
 namespace dvm {
 
-// Source unique des libellés. Chaque entrée : identifiant, français, anglais.
 #define DVM_STRINGS(X)                                                                 \
   X(AppTagline, L"Machines de test jetables", L"Disposable test machines")             \
   X(Navigation, L"NAVIGATION", L"NAVIGATION")                                          \

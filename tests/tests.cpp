@@ -22,19 +22,16 @@ int main() {
   check(quote_arg(L"a\\") == L"\"a\\\\\"", "quoted trailing slash");
   check(quote_arg(L"a\"b") == L"\"a\\\"b\"", "quoted inner quote");
 
-  // Un moteur inconnu ne doit jamais retomber sur un adaptateur arbitraire.
   check(make_provider(Provider::Unknown) == nullptr, "unknown provider has no adapter");
   check(make_provider(Provider::VMware) != nullptr, "vmware adapter exists");
   check(make_provider(Provider::LDPlayer)->kind() == Provider::LDPlayer,
         "ldplayer adapter kind");
 
-  // Identifiants uniques même générés dans la même milliseconde.
   std::set<std::wstring> ids;
   for (int i = 0; i < 500; ++i)
     ids.insert(make_id());
   check(ids.size() == 500, "make_id has no collision");
 
-  // Aller-retour UTF-8 hors Latin-1.
   const std::wstring exotic = L"中文 Ελληνικά Ω émoji ✓ \u00e9\u4e2d";
   check(from_bytes(to_utf8(exotic)) == exotic, "utf8 round trip");
 
@@ -111,7 +108,6 @@ int main() {
   check(loaded && loaded->provider == Provider::VirtualBox, "session keeps provider");
   check(loaded && loaded->mode == LaunchMode::Clone, "session keeps mode");
 
-  // Un manifeste qui ne correspond pas doit bloquer la suppression.
   {
     std::wstring ignored;
     write_text_atomic(session.root / L".dragon-session", L"autre", ignored);
@@ -128,7 +124,6 @@ int main() {
   check(cleaned, "safe cleanup");
   check(!fs::exists(session.root), "session directory removed");
 
-  // Un processus qui ne rend pas la main doit être tué, pas bloquer l'appelant.
   const fs::path cmd = fs::path(L"C:\\Windows\\System32\\cmd.exe");
   if (fs::exists(cmd)) {
     auto echo = run_process(cmd, L"/c echo DragonProbe", true, true, 30000);
@@ -141,7 +136,6 @@ int main() {
     check(slow.started, "slow process started");
   }
 
-  // Les deux tables de langue doivent rester alignées.
   set_language(Language::English);
   check(std::wstring(tr(S_NavMachines)) == L"Machines", "english table");
   set_language(Language::French);

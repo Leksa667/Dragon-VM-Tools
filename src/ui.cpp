@@ -137,8 +137,6 @@ struct App {
   LARGE_INTEGER frequency{}, previous{};
 };
 
-// ---------------------------------------------------------------- utilities
-
 D2D1_RECT_F rect_of(float x, float y, float w, float h) {
   return D2D1::RectF(x, y, x + w, y + h);
 }
@@ -264,8 +262,6 @@ const Template *template_of(App &a, const Session &s) {
   return nullptr;
 }
 
-// Le moteur est porté par la session elle-même ; le modèle n'est qu'un repli
-// pour les sessions écrites par une version antérieure.
 Provider provider_of(App &a, const Session &s) {
   if (s.provider != Provider::Unknown)
     return s.provider;
@@ -273,8 +269,6 @@ Provider provider_of(App &a, const Session &s) {
     return t->provider;
   return Provider::Unknown;
 }
-
-// ------------------------------------------------------------------- layout
 
 float button_width(App &a, const Button &b) {
   if (b.kind == Kind::Caption)
@@ -341,7 +335,7 @@ void layout_panel(App &a) {
                         38.0f));
     y += 68.0f;
   }
-  y += 46.0f; // champ Nom (contrôle natif)
+  y += 46.0f;
   if (creating) {
     y += 22.0f;
     for (int i = 0; i < 3; ++i)
@@ -357,7 +351,7 @@ void layout_panel(App &a) {
                         38.0f));
     y += 60.0f;
   }
-  y += 68.0f; // ligne processeurs / mémoire / disque
+  y += 68.0f;
   if (creating) {
     push_zone(a, W_PANEL_ISO, rect_of(left + w - 152.0f, y, 120.0f, 36.0f));
     y += 52.0f;
@@ -409,8 +403,6 @@ void build_layout(App &a) {
   push_zone(a, W_LOG,
             rect_of(14.0f, size.height - 60.0f, theme::rail_w - 28.0f, 40.0f));
 
-  // Le sélecteur de langue vit dans la barre de titre : toujours visible, et
-  // sans empiéter sur le titre du rail.
   Button flag;
   flag.id = W_LANG;
   flag.kind = Kind::Flag;
@@ -463,8 +455,6 @@ void build_layout(App &a) {
                       (a.body.top + a.body.bottom) * 0.5f + 74.0f, 220.0f, 44.0f));
 }
 
-// build_layout mesure du texte et reconstruit toutes les zones : il ne doit
-// tourner qu'après un vrai changement, pas à chaque déplacement de souris.
 void ensure_layout(App &a) {
   if (!a.layout_dirty)
     return;
@@ -488,8 +478,6 @@ int hit_test(App &a, float x, float y) {
   }
   return W_NONE;
 }
-
-// ---------------------------------------------------------- native controls
 
 int to_px(App &a, float dip) {
   return static_cast<int>(dip * static_cast<float>(a.dpi) / 96.0f + 0.5f);
@@ -626,8 +614,6 @@ void open_edit_panel(App &a) {
   position_search(a);
   SetFocus(a.panel.name);
 }
-
-// ------------------------------------------------------------------ drawing
 
 void draw_button(App &a, const Button &b) {
   Renderer &r = a.render;
@@ -913,7 +899,6 @@ void draw_empty(App &a, const D2D1_RECT_F &area, wchar_t glyph_code,
 
 void draw_machines(App &a) {
   Renderer &r = a.render;
-  // Cadre du champ de filtre natif.
   const D2D1_RECT_F search =
       rect_of(theme::rail_w + theme::pad - 6.0f, theme::caption_h + 82.0f,
               std::min(332.0f, r.size().width - theme::rail_w - 254.0f), 38.0f);
@@ -1279,8 +1264,6 @@ void render(App &a) {
     InvalidateRect(a.window, nullptr, FALSE);
 }
 
-// ---------------------------------------------------------------- animation
-
 bool tick(App &a, float dt) {
   bool active = false;
   for (auto &entry : a.hover) {
@@ -1315,8 +1298,6 @@ void wake(App &a) {
   }
   InvalidateRect(a.window, nullptr, FALSE);
 }
-
-// ------------------------------------------------------------------ actions
 
 std::optional<fs::path> pick_file(HWND owner, const COMDLG_FILTERSPEC *filters,
                                   UINT count) {
@@ -1684,8 +1665,6 @@ void drop_files(App &a, HDROP drop) {
   const Session session = *a.session;
   const Provider kind = provider_of(a, session);
   App *app = &a;
-  // La copie peut porter sur plusieurs gigaoctets : elle ne doit jamais
-  // s'exécuter sur le thread qui dessine.
   run_job(a, Job::Drop, [app, sources, session, kind]() {
     post_step(*app, tr(S_StepCopying));
     auto provider = make_provider(kind);
@@ -1852,8 +1831,6 @@ void activate(App &a, int id) {
   }
 }
 
-// ------------------------------------------------------------------ keyboard
-
 void move_focus(App &a, int direction) {
   std::vector<int> order;
   for (const auto &z : a.zones)
@@ -1964,8 +1941,6 @@ void on_key(App &a, WPARAM key) {
     }
   }
 }
-
-// ------------------------------------------------------------------- window
 
 App *state_of(HWND w) {
   return reinterpret_cast<App *>(GetWindowLongPtrW(w, GWLP_USERDATA));
@@ -2217,7 +2192,6 @@ LRESULT CALLBACK window_proc(HWND w, UINT message, WPARAM wp, LPARAM lp) {
       a.hover[a.hot];
     if (previous != a.hot) {
       a.keyboard = false;
-      // Les boutons d'action d'une carte n'existent qu'au survol.
       if (previous >= W_CARD || a.hot >= W_CARD)
         a.layout_dirty = true;
       TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, w, 0};
