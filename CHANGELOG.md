@@ -2,6 +2,17 @@
 
 Le projet suit le versionnage sémantique `MAJEURE.MINEURE.CORRECTIF`. Depuis la 1.1.0, la version est définie une seule fois dans `project(... VERSION ...)` et propagée à l’interface, à la CLI et aux métadonnées Windows par `configure_file`.
 
+## 1.1.3 — 2026-08-13
+
+### Corrigé
+
+- **ADB et le mode root étaient désactivés sur les clones LDPlayer** (`basicSettings.adbDebug: 0`, `basicSettings.rootMode: false` hérités du modèle). Le transfert de fichiers vers Android ne pouvait donc pas fonctionner : `adb devices` ne voyait aucun appareil. La configuration du clone est désormais corrigée après la copie, avant le démarrage. Le modèle maître n'est jamais modifié.
+- **La suppression d'un clone LDPlayer était lancée avant son arrêt effectif**, ce qui laissait une instance résiduelle d'environ 3 Go et faisait réapparaître une instance par défaut. L'arrêt réel est maintenant attendu avant la suppression.
+
+### Ajouté
+
+- **Retrait automatique du verrouillage d'écran Android** sur les clones LDPlayer. Un schéma ou un code hérité du modèle rendait la machine jetable inutilisable, et un schéma est stocké haché : il est impossible de le retrouver pour l'afficher. Le verrou est donc supprimé (`adb root` puis effacement de `gatekeeper.*.key`, `locksettings.db` et `lockscreen.disabled`), suivi d'un redémarrage du framework Android. L'opération est ignorée si aucun verrou n'est présent.
+
 ## 1.1.2 — 2026-08-13
 
 ### Corrigé

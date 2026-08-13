@@ -50,6 +50,21 @@ bool contains_ci(const std::wstring &haystack, const std::wstring &needle) {
   return lower(haystack).find(lower(needle)) != std::wstring::npos;
 }
 
+std::vector<std::wstring> split_fields(const std::wstring &row) {
+  std::vector<std::wstring> fields;
+  size_t start = 0;
+  while (start <= row.size()) {
+    const auto next = row.find(L',', start);
+    if (next == std::wstring::npos) {
+      fields.push_back(row.substr(start));
+      break;
+    }
+    fields.push_back(row.substr(start, next - start));
+    start = next + 1;
+  }
+  return fields;
+}
+
 std::wstring alnum_tail(const std::wstring &value, size_t count) {
   std::wstring compact;
   for (wchar_t c : value)
@@ -781,6 +796,7 @@ public:
                     std::to_wstring(t.cpu) + L" --memory " +
                     std::to_wstring(t.ram_mb),
                 true, true, kTimeoutQuick);
+    enable_debug_and_root(name);
     return true;
   }
 
@@ -791,6 +807,8 @@ public:
       e = describe_failure(result, S_ErrStartLd);
       return false;
     }
+    if (wait_for_boot(s.provider_ref))
+      clear_screen_lock(s.provider_ref);
     return true;
   }
 
@@ -837,6 +855,7 @@ public:
     const std::wstring name = reference(s);
     if (!instance_exists(name))
       return true;
+    wait_until_stopped(name);
     auto result = run_process(tool(), L"remove --name " + quote_arg(name), true,
                               true, kTimeoutControl);
     if (instance_exists(name)) {
@@ -851,6 +870,117 @@ public:
                               L"isrunning --name " + quote_arg(reference(s)), true,
                               true, kTimeoutQuick);
     return result.ok() && contains_ci(result.output, L"running");
+  }
+
+  int instance_index(const std::wstring &name) const {
+    auto list = run_process(tool(), L"list2", true, true, kTimeoutQuick);
+    if (!list.ok())
+      return -1;
+    for (const auto &row : split_lines(list.output)) {
+      const auto separator = row.find(L',');
+      if (separator == std::wstring::npos)
+        continue;
+      std::wstring entry = row.substr(separator + 1);
+      if (const auto next = entry.find(L','); next != std::wstring::npos)
+        entry = entry.substr(0, next);
+      if (entry != name)
+        continue;
+      try {
+        return std::stoi(row.substr(0, separator));
+      } catch (...) {
+        return -1;
+      }
+    }
+    return -1;
+  }
+
+  static bool set_config_value(std::wstring &json, const std::wstring &key,
+                               const std::wstring &value) {
+    const std::wstring needle = L"\"" + key + L"\"";
+    if (const auto at = json.find(needle); at != std::wstring::npos) {
+      const auto colon = json.find(L':', at + needle.size());
+      if (colon == std::wstring::npos)
+        return false;
+      size_t end = colon + 1;
+      while (end < json.size() && json[end] != L',' && json[end] != L'}' &&
+             json[end] != L'\r' && json[end] != L'\n')
+        ++end;
+      json.replace(colon + 1, end - colon - 1, L" " + value);
+      return true;
+    }
+    const auto brace = json.find(L'{');
+    if (brace == std::wstring::npos)
+      return false;
+    json.insert(brace + 1, L"\n    " + needle + L": " + value + L",");
+    return true;
+  }
+
+  bool enable_debug_and_root(const std::wstring &name) const {
+    const int index = instance_index(name);
+    if (index < 0)
+      return false;
+    const fs::path config = tool().parent_path() / L"vms" / L"config" /
+                            (L"leidian" + std::to_wstring(index) + L".config");
+    auto text = read_text(config);
+    if (!text)
+      return false;
+    const bool debug = set_config_value(*text, L"basicSettings.adbDebug", L"1");
+    const bool root = set_config_value(*text, L"basicSettings.rootMode", L"true");
+    if (!debug && !root)
+      return false;
+    std::wstring ignored;
+    return write_text_atomic(config, *text, ignored);
+  }
+
+  ProcessResult adb(const std::wstring &name, const std::wstring &command,
+                    unsigned long timeout = kTimeoutQuick) const {
+    return run_process(tool(),
+                       L"adb --name " + quote_arg(name) + L" --command " +
+                           quote_arg(command),
+                       true, true, timeout);
+  }
+
+  bool wait_for_boot(const std::wstring &name) const {
+    for (int attempt = 0; attempt < 90; ++attempt) {
+      auto probe = adb(name, L"shell getprop sys.boot_completed");
+      if (probe.ok() && last_lines(probe.output, 1) == L"1")
+        return true;
+      Sleep(2000);
+    }
+    return false;
+  }
+
+  bool screen_locked(const std::wstring &name) const {
+    auto files = adb(name, L"shell ls /data/system/");
+    for (const wchar_t *marker : {L"locksettings.db", L"gatekeeper.pattern.key",
+                                  L"gatekeeper.password.key", L"gesture.key",
+                                  L"password.key"})
+      if (contains_ci(files.output, marker))
+        return true;
+    return false;
+  }
+
+  void clear_screen_lock(const std::wstring &name) const {
+    if (!screen_locked(name))
+      return;
+    adb(name, L"root", kTimeoutControl);
+    Sleep(3000);
+    for (const wchar_t *command :
+         {L"shell rm -f /data/system/gesture.key",
+          L"shell rm -f /data/system/password.key",
+          L"shell rm -f /data/system/gatekeeper.pattern.key",
+          L"shell rm -f /data/system/gatekeeper.password.key",
+          L"shell rm -f /data/system/locksettings.db",
+          L"shell rm -f /data/system/locksettings.db-wal",
+          L"shell rm -f /data/system/locksettings.db-shm",
+          L"shell settings put secure lockscreen.disabled 1",
+          L"shell settings delete secure lock_pattern_autolock",
+          L"shell settings delete secure lockscreen.password_type",
+          L"shell settings delete secure lockscreen.password_salt"})
+      adb(name, command);
+    adb(name, L"shell stop", kTimeoutControl);
+    adb(name, L"shell start", kTimeoutControl);
+    wait_for_boot(name);
   }
 
   std::vector<std::wstring> instance_names() const {
@@ -880,6 +1010,25 @@ public:
       if (entry == name)
         return true;
     return false;
+  }
+
+  bool instance_running(const std::wstring &name) const {
+    if (name.empty() || !detect().available)
+      return false;
+    auto list = run_process(tool(), L"list2", true, true, kTimeoutQuick);
+    if (!list.ok())
+      return false;
+    for (const auto &row : split_lines(list.output)) {
+      const auto fields = split_fields(row);
+      if (fields.size() > 4 && fields[1] == name)
+        return fields[4] != L"0";
+    }
+    return false;
+  }
+
+  void wait_until_stopped(const std::wstring &name) const {
+    for (int attempt = 0; attempt < 30 && instance_running(name); ++attempt)
+      Sleep(2000);
   }
 
   std::wstring reference(const Session &s) const {

@@ -2,7 +2,7 @@
 
 **Launch, create and destroy disposable Windows, Linux and Android test machines from one fast native dashboard.**
 
-> Version **1.1.2** · Windows 10/11 x64 · C++20 · Direct2D · MIT · no installer, no account, no telemetry
+> Version **1.1.3** · Windows 10/11 x64 · C++20 · Direct2D · MIT · no installer, no account, no telemetry
 
 [Français](#français) · [English](#english)
 
@@ -26,6 +26,7 @@ Créer ou détecter → Lancer un clone jetable → Déposer les fichiers → Te
 - Deux modes de lancement : **clone lié** (isolation maximale) ou **snapshot** (redémarrage propre en quelques secondes)
 - Glisser-déposer vers le partage `DragonDrop` propre à chaque session, transfert Android inclus
 - Mode **hors ligne** réellement appliqué : la carte réseau du clone est coupée
+- Clones LDPlayer prêts à l’emploi : ADB et root activés sur le clone, verrouillage d’écran Android retiré automatiquement
 - Filtre de recherche, édition des modèles, lancement au clavier (`1`–`9`, `Entrée`), double-clic et CLI automatisable
 - Arrêt propre, nettoyage confirmé et protection stricte des chemins supprimés
 - Diagnostic des moteurs, configuration atomique en UTF-8 et récupération des entrées corrompues

@@ -103,6 +103,8 @@ namespace dvm {
   X(StepCloning, L"Création du clone lié…", L"Creating the linked clone…")             \
   X(StepReverting, L"Retour au snapshot…", L"Restoring the snapshot…")                 \
   X(StepStarting, L"Démarrage de la machine…", L"Starting the machine…")               \
+  X(StepWaitingBoot, L"Attente du démarrage d'Android…", L"Waiting for Android to boot…") \
+  X(StepUnlocking, L"Retrait du verrouillage d'écran…", L"Removing the screen lock…")  \
   X(StepStopping, L"Arrêt en cours…", L"Stopping…")                                    \
   X(StepDeleting, L"Suppression du clone temporaire…", L"Deleting the clone…")         \
   X(StepCopying, L"Copie des fichiers…", L"Copying files…")                            \
