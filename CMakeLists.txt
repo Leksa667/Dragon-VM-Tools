@@ -1,11 +1,12 @@
 cmake_minimum_required(VERSION 3.24)
-project(DragonVMTools VERSION 1.1.6 LANGUAGES CXX)
+project(DragonVMTools VERSION 1.1.7 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 set(DVM_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(DVM_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/DragonVMTools.ico")
 configure_file(src/version.hpp.in "${DVM_GENERATED}/version.hpp" @ONLY)
 configure_file(resources/DragonVMTools.rc.in "${DVM_GENERATED}/DragonVMTools.rc" @ONLY)
 

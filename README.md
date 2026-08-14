@@ -10,7 +10,7 @@
 
 **Launch, create and destroy disposable Windows, Linux and Android test machines from one fast native dashboard.**
 
-> Version **1.1.6** · no installer, no account, no telemetry
+> Version **1.1.7** · no installer, no account, no telemetry
 
 ![Dragon VM Tools](docs/screenshot.png)
 
@@ -167,6 +167,7 @@ src/net.*           Official image catalog, WinHTTP download, SHA-256 verificati
 src/ui.*            Native Direct2D dashboard
 src/ui_render.*     Direct2D/DirectWrite primitives, cached measurements, vector flags
 src/main.cpp        GUI/CLI entry point
+resources/          Application icon, manifest and versioned resource script
 tests/              Storage, encoding, safety and process regression tests
 docs/               Architecture, tutorial and release procedure
 ```

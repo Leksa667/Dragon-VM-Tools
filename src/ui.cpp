@@ -31,6 +31,7 @@ constexpr UINT_PTR TIMER_EXIT = 3;
 constexpr UINT CHIME_DELAY_MS = 1300;
 constexpr UINT CHIME_TAIL_MS = 740;
 constexpr wchar_t kBrandUrl[] = L"https://www.github.com/Leksa667";
+constexpr int kAppIcon = 101;
 
 std::vector<BYTE> g_chime;
 
@@ -2659,7 +2660,13 @@ int run_gui(Store &store) {
   wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
   wc.lpszClassName = L"DragonVMToolsWindow";
   wc.hbrBackground = nullptr;
-  wc.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+  wc.hIcon = static_cast<HICON>(LoadImageW(wc.hInstance, MAKEINTRESOURCEW(kAppIcon),
+                                           IMAGE_ICON, 0, 0, LR_DEFAULTSIZE));
+  wc.hIconSm = static_cast<HICON>(
+      LoadImageW(wc.hInstance, MAKEINTRESOURCEW(kAppIcon), IMAGE_ICON,
+                 GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0));
+  if (!wc.hIcon)
+    wc.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
   RegisterClassExW(&wc);
 
   const int dpi = static_cast<int>(GetDpiForSystem());

@@ -5,6 +5,20 @@ et propagee par configure_file a l'interface, a la CLI et aux metadonnees
 Windows.
 
 
+1.1.7 - 2026-08-14
+------------------
+AJOUTE
+- Icone d'application. Le dragon fourni en PNG est converti en
+  resources/DragonVMTools.ico multi-resolutions (16, 24, 32, 48, 64, 128 et
+  256 pixels), declare dans la ressource Windows et charge par la classe de
+  fenetre pour la barre des taches et l'explorateur.
+- Le chemin de l'icone est injecte par configure_file, comme la version :
+  aucune valeur en double.
+
+MODIFIE
+- Les PNG sources a la racine sont supprimes, l'ico les remplace.
+
+
 1.1.6 - 2026-08-13
 ------------------
 AJOUTE
