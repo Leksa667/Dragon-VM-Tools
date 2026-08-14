@@ -10,7 +10,7 @@
 
 **Launch, create and destroy disposable Windows, Linux and Android test machines from one fast native dashboard.**
 
-> Version **1.1.4** · no installer, no account, no telemetry
+> Version **1.1.5** · no installer, no account, no telemetry
 
 ![Dragon VM Tools](docs/screenshot.png)
 
@@ -37,6 +37,7 @@ Créer ou détecter → Lancer un clone jetable → Déposer les fichiers → Te
 - Glisser-déposer vers le partage `DragonDrop` propre à chaque session, transfert Android inclus
 - Mode **hors ligne** réellement appliqué : la carte réseau du clone est coupée
 - Clones LDPlayer prêts à l’emploi : ADB et root activés sur le clone, verrouillage d’écran Android retiré automatiquement
+- **Images officielles téléchargées depuis l’application**, version résolue automatiquement et empreinte SHA-256 vérifiée
 - Filtre de recherche, édition des modèles, lancement au clavier (`1`-`9`, `Entrée`), double-clic et CLI automatisable
 - Arrêt propre, nettoyage confirmé et protection stricte des chemins supprimés
 - Diagnostic des moteurs, configuration atomique en UTF-8 et récupération des entrées corrompues
@@ -89,6 +90,9 @@ Launching without arguments opens the dashboard. The same workflow is scriptable
 DragonVMTools.exe version
 DragonVMTools.exe doctor
 DragonVMTools.exe detect
+DragonVMTools.exe install vbox
+DragonVMTools.exe images
+DragonVMTools.exe image 0
 DragonVMTools.exe list
 DragonVMTools.exe template import "D:\VMs\Windows 11 Clean\Windows 11.vmx"
 DragonVMTools.exe template import 0 --provider ldplayer
@@ -159,6 +163,7 @@ Cleanup is refused unless the target sits below the managed `Sessions` root **an
 src/core.*          Data model, UTF-8 persistence, paths, logs, process runner with timeouts
 src/providers.*     Provider contract and hypervisor adapters
 src/strings.*       Single French/English string table
+src/net.*           Official image catalog, WinHTTP download, SHA-256 verification
 src/ui.*            Native Direct2D dashboard
 src/ui_render.*     Direct2D/DirectWrite primitives, cached measurements, vector flags
 src/main.cpp        GUI/CLI entry point

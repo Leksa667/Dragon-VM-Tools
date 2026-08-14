@@ -2,6 +2,7 @@
 #include <shellapi.h>
 
 #include "core.hpp"
+#include "net.hpp"
 #include "providers.hpp"
 #include "strings.hpp"
 #include "ui.hpp"
@@ -89,6 +90,7 @@ void usage() {
   line(L"  list | status | doctor | version");
   line(L"  detect");
   line(L"  install <vmware|vbox|ldplayer>");
+  line(L"  images | image <index>");
   line(L"  template import <chemin|index LDPlayer> [--provider ldplayer]");
   line(L"  create --name <nom> [--provider vbox|vmware|ldplayer] [--iso <fichier>]");
   line(L"         [--cpu N] [--ram Mo] [--disk Go] [--os windows11|windows10|linux]");
@@ -165,6 +167,73 @@ int cli(Store &store, int argc, wchar_t **argv) {
     line(error);
     line(tr(S_CliOfficialSite) + provider->website());
     return 3;
+  }
+
+  if (cmd == L"images") {
+    const auto &catalog = os_catalog();
+    for (size_t i = 0; i < catalog.size(); ++i) {
+      const auto &image = catalog[i];
+      if (image.checksums.empty()) {
+        line(std::to_wstring(i) + L"\t" + image.name + L"\t" + image.page);
+        continue;
+      }
+      ResolvedImage resolved;
+      std::wstring error;
+      if (resolve_image(image, resolved, error))
+        line(std::to_wstring(i) + L"\t" + image.name + L"\t" +
+             resolved.file_name + L"\t" + resolved.sha256.substr(0, 16) + L"…");
+      else
+        line(std::to_wstring(i) + L"\t" + image.name + L"\t" + error);
+    }
+    return 0;
+  }
+
+  if (cmd == L"image" && argc >= 3) {
+    const unsigned index = number(argv[2], 999);
+    const auto &catalog = os_catalog();
+    if (index >= catalog.size()) {
+      line(tr(S_ErrNoImageFound));
+      return 2;
+    }
+    const auto &image = catalog[index];
+    if (image.checksums.empty()) {
+      line(tr(S_ErrNoDirectDownload));
+      line(tr(S_CliOfficialSite) + image.page);
+      return 3;
+    }
+    ResolvedImage resolved;
+    std::wstring error;
+    if (!resolve_image(image, resolved, error)) {
+      line(error);
+      return 5;
+    }
+    const fs::path target = store.paths().downloads / resolved.file_name;
+    std::error_code ec;
+    if (!fs::exists(target, ec)) {
+      auto report = [](unsigned long long done, unsigned long long total) {
+        static unsigned last = 999;
+        const unsigned percent =
+            total ? static_cast<unsigned>(done * 100ull / total) : 0u;
+        if (percent != last && percent % 5 == 0) {
+          last = percent;
+          say(L"\r" + std::to_wstring(percent) + L" %   ");
+        }
+        return true;
+      };
+      if (!http_download(resolved.url, target, report, error)) {
+        line(L"");
+        line(error);
+        return 5;
+      }
+      line(L"");
+    }
+    if (sha256_of(target, nullptr) != resolved.sha256) {
+      fs::remove(target, ec);
+      line(tr(S_ErrChecksum));
+      return 5;
+    }
+    line(tr(S_ToastImageReady) + target.wstring());
+    return 0;
   }
 
   if (cmd == L"detect") {

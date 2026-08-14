@@ -1,4 +1,5 @@
 #include "ui.hpp"
+#include "net.hpp"
 #include "providers.hpp"
 #include "strings.hpp"
 #include "ui_render.hpp"
@@ -105,6 +106,7 @@ enum : int {
   W_BRAND,
   W_ENGINE = 100,
   W_ENGINE_LINK = 110,
+  W_IMAGE = 130,
   W_PANEL_OK = 60,
   W_PANEL_CANCEL,
   W_PANEL_ISO,
@@ -121,7 +123,7 @@ enum : int { ID_EDIT_NAME = 500, ID_EDIT_CPU, ID_EDIT_RAM, ID_EDIT_DISK, ID_EDIT
 
 enum class View { Machines, Session, Diagnostics };
 enum class Kind { Primary, Secondary, Danger, Ghost, Caption, Flag };
-enum class Job { None, Launch, Stop, Clean, Detect, Create, Drop, Probe, Install };
+enum class Job { None, Launch, Stop, Clean, Detect, Create, Drop, Probe, Install, Download };
 enum class PanelKind { None, Create, Edit };
 
 struct Button {
@@ -196,6 +198,7 @@ struct App {
   Job job = Job::None;
   bool timer_on = false;
   bool closing = false;
+  fs::path pending_iso;
   LARGE_INTEGER frequency{}, previous{};
 };
 
@@ -384,7 +387,7 @@ void layout_panel(App &a) {
   const D2D1_SIZE_F size = a.render.size();
   const bool creating = a.panel.kind == PanelKind::Create;
   const float w = 560.0f;
-  const float h = creating ? 486.0f : 336.0f;
+  const float h = creating ? 576.0f : 336.0f;
   const float left = (size.width - w) * 0.5f;
   const float top = std::max(theme::caption_h + 12.0f, (size.height - h) * 0.5f);
   a.panel.rect = rect_of(left, top, w, h);
@@ -417,6 +420,13 @@ void layout_panel(App &a) {
   if (creating) {
     push_zone(a, W_PANEL_ISO, rect_of(left + w - 152.0f, y, 120.0f, 36.0f));
     y += 52.0f;
+    const auto &catalog = os_catalog();
+    for (size_t i = 0; i < catalog.size() && i < 5; ++i)
+      push_zone(a, W_IMAGE + static_cast<int>(i),
+                rect_of(left + 32.0f + static_cast<float>(i % 3) * 168.0f,
+                        y + 18.0f + static_cast<float>(i / 3) * 34.0f, 158.0f,
+                        28.0f));
+    y += 90.0f;
   }
   push_zone(a, W_PANEL_OFFLINE, rect_of(left + 32.0f, y, 260.0f, 30.0f));
 
@@ -1284,6 +1294,30 @@ void draw_panel(App &a) {
         draw_button(a, b);
       }
     y += 52.0f;
+    label(tr(S_OfficialImages), y);
+    const auto &catalog = os_catalog();
+    for (size_t i = 0; i < catalog.size() && i < 5; ++i)
+      for (const auto &z : a.zones) {
+        if (z.id != W_IMAGE + static_cast<int>(i))
+          continue;
+        const float ih = hover_of(a, z.id);
+        const bool direct = !catalog[i].checksums.empty();
+        r.fill_round(z.rect, theme::r_sm,
+                     theme::mix(theme::surface, theme::surface_active, ih));
+        r.stroke_round(z.rect, theme::r_sm,
+                       ih > 0.01f ? theme::alpha(theme::accent, 0.6f)
+                                  : theme::stroke);
+        r.text(glyph(direct ? icon::drop : icon::document),
+               rect_of(z.rect.left + 8.0f, z.rect.top, 16.0f,
+                       height_of(z.rect)),
+               FontIcon,
+               theme::mix(theme::text_faint, theme::accent_hi, ih));
+        r.text(catalog[i].name,
+               D2D1::RectF(z.rect.left + 30.0f, z.rect.top, z.rect.right - 6.0f,
+                           z.rect.bottom),
+               FontCaption, theme::mix(theme::text_dim, theme::text_hi, ih));
+      }
+    y += 90.0f;
   }
 
   for (const auto &z : a.zones) {
@@ -1867,7 +1901,72 @@ void install_engine(App &a, Provider kind) {
   });
 }
 
+void download_image(App &a, size_t index) {
+  const auto &catalog = os_catalog();
+  if (index >= catalog.size())
+    return;
+  const OsImage image = catalog[index];
+  if (image.checksums.empty()) {
+    open_path(a, image.page);
+    notify(a, tr(S_ErrNoDirectDownload));
+    return;
+  }
+  App *app = &a;
+  const fs::path folder = a.store->paths().downloads;
+  run_job(a, Job::Download, [app, image, folder]() {
+    post_step(*app, tr(S_StepResolving));
+    ResolvedImage resolved;
+    std::wstring error;
+    if (!resolve_image(image, resolved, error)) {
+      finish(*app, false, error);
+      return;
+    }
+    const fs::path target = folder / resolved.file_name;
+    std::error_code ec;
+
+    if (fs::exists(target, ec)) {
+      post_step(*app, tr(S_StepVerifying));
+      if (sha256_of(target, nullptr) == resolved.sha256) {
+        app->pending_iso = target;
+        finish(*app, true, tr(S_ToastImageAlready) + resolved.file_name);
+        return;
+      }
+      fs::remove(target, ec);
+    }
+
+    auto report = [app](unsigned long long done, unsigned long long total) {
+      static thread_local unsigned last = 999;
+      const unsigned percent =
+          total ? static_cast<unsigned>(done * 100ull / total) : 0u;
+      if (percent != last) {
+        last = percent;
+        app->step = std::wstring(tr(S_StepDownloading)) + L"  " +
+                    std::to_wstring(percent) + L" %";
+      }
+      return true;
+    };
+    post_step(*app, tr(S_StepDownloading));
+    if (!http_download(resolved.url, target, report, error)) {
+      finish(*app, false, error);
+      return;
+    }
+
+    post_step(*app, tr(S_StepVerifying));
+    if (sha256_of(target, nullptr) != resolved.sha256) {
+      fs::remove(target, ec);
+      finish(*app, false, tr(S_ErrChecksum));
+      return;
+    }
+    app->pending_iso = target;
+    finish(*app, true, tr(S_ToastImageReady) + resolved.file_name);
+  });
+}
+
 void activate(App &a, int id) {
+  if (id >= W_IMAGE && id < W_IMAGE + 5) {
+    download_image(a, static_cast<size_t>(id - W_IMAGE));
+    return;
+  }
   const Provider engine_order[3] = {Provider::VMware, Provider::VirtualBox,
                                     Provider::LDPlayer};
   if (id >= W_ENGINE_LINK && id < W_ENGINE_LINK + 3) {
@@ -2461,6 +2560,10 @@ LRESULT CALLBACK window_proc(HWND w, UINT message, WPARAM wp, LPARAM lp) {
     a.job = Job::None;
     if (finished == Job::Install)
       a.engines = detect_all();
+    if (finished == Job::Download && !a.pending_iso.empty()) {
+      a.panel.iso = a.pending_iso;
+      a.pending_iso.clear();
+    }
     reload(a);
     notify(a, *text, wp == 0);
     a.layout_dirty = true;

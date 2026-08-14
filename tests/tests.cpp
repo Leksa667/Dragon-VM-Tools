@@ -1,4 +1,5 @@
 #include "core.hpp"
+#include "net.hpp"
 #include "providers.hpp"
 #include "strings.hpp"
 #include <fstream>
@@ -162,6 +163,29 @@ int main() {
   check(std::wstring(tr(S_NavMachines)) == L"Machines", "english table");
   set_language(Language::French);
   check(std::wstring(tr(S_Clean)) == L"Nettoyer", "french table");
+
+  {
+    const fs::path probe = base / L"sha.bin";
+    std::ofstream out(probe, std::ios::binary);
+    out << "abc";
+    out.close();
+    check(sha256_of(probe, nullptr) ==
+              L"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "sha256 of abc");
+    std::ofstream empty(base / L"empty.bin", std::ios::binary);
+    empty.close();
+    check(sha256_of(base / L"empty.bin", nullptr) ==
+              L"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sha256 of empty file");
+    check(sha256_of(base / L"missing.bin", nullptr).empty(),
+          "sha256 of missing file");
+  }
+
+  check(os_catalog().size() >= 3, "image catalog populated");
+  for (const auto &image : os_catalog())
+    check(!image.name.empty() &&
+              (!image.checksums.empty() || !image.page.empty()),
+          "image entry has a source");
 
   std::error_code ec;
   fs::remove_all(base, ec);

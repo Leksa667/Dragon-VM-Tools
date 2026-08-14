@@ -281,6 +281,26 @@ namespace dvm {
     L"The file to transfer was not found.")                                             \
   X(CliCopyFailed, L"Copie vers Exchange impossible.", L"Copy to Exchange failed.")    \
   X(CliNameRequired, L"--name est obligatoire.", L"--name is required.")               \
+  X(OfficialImages, L"Images officielles", L"Official images")                        \
+  X(DownloadImage, L"Télécharger", L"Download")                                       \
+  X(StepResolving, L"Recherche de la dernière version…", L"Looking up the latest release…") \
+  X(StepDownloading, L"Téléchargement de l'image…", L"Downloading the image…")        \
+  X(StepVerifying, L"Vérification de l'empreinte SHA-256…", L"Verifying the SHA-256 checksum…") \
+  X(ToastImageReady, L"Image vérifiée et prête : ", L"Image verified and ready: ")    \
+  X(ToastImageAlready, L"Image déjà téléchargée : ", L"Image already downloaded: ")   \
+  X(ToastCancelled, L"Téléchargement annulé.", L"Download cancelled.")                \
+  X(ErrNetwork, L"Erreur réseau ", L"Network error ")                                 \
+  X(ErrBadUrl, L"Adresse invalide.", L"Invalid address.")                             \
+  X(ErrHttpStatus, L"Le serveur a répondu ", L"The server answered ")                 \
+  X(ErrIncomplete, L"Téléchargement incomplet.", L"Incomplete download.")             \
+  X(ErrNoImageFound, L"Aucune image trouvée dans la liste officielle.",                \
+    L"No image found in the official list.")                                           \
+  X(ErrNoDirectDownload,                                                               \
+    L"Microsoft ne publie pas de lien direct : la page officielle s'ouvre.",           \
+    L"Microsoft publishes no direct link: the official page opens.")                    \
+  X(ErrChecksum,                                                                        \
+    L"Empreinte SHA-256 incorrecte, fichier supprimé. Réessayez.",                      \
+    L"SHA-256 checksum mismatch, file deleted. Try again.")                             \
   X(CliBadImport,                                                                       \
     L"Fichier .vmx ou .vbox invalide. Pour LDPlayer, ajoutez --provider ldplayer.",     \
     L"Invalid .vmx or .vbox file. For LDPlayer, add --provider ldplayer.")

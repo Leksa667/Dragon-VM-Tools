@@ -5,6 +5,26 @@ et propagee par configure_file a l'interface, a la CLI et aux metadonnees
 Windows.
 
 
+1.1.5 - 2026-08-13
+------------------
+AJOUTE
+- Telechargement automatique des images officielles depuis le panneau de
+  creation et depuis la CLI (commandes "images" et "image <index>").
+  Ubuntu Desktop, Ubuntu Server et Debian netinst sont telecharges
+  directement. Windows 11 et 10 ouvrent la page officielle Microsoft, qui ne
+  publie pas de lien direct stable.
+- Le nom de fichier et l'empreinte sont resolus a la volee depuis le fichier
+  SHA256SUMS officiel, jamais codes en dur : la derniere version corrective
+  est toujours prise, sans maintenance.
+- Verification SHA-256 systematique apres telechargement. Une empreinte qui
+  ne correspond pas supprime le fichier. Une image deja presente est
+  reverifiee au lieu d'etre retelechargee.
+- Progression en pourcentage pendant le telechargement, ecriture dans un
+  fichier .part renomme seulement une fois complet.
+- Module net dedie : WinHTTP pour le reseau, BCrypt pour l'empreinte, aucune
+  dependance externe.
+
+
 1.1.4 - 2026-08-13
 ------------------
 AJOUTE
