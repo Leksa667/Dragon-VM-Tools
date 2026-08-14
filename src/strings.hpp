@@ -298,6 +298,9 @@ namespace dvm {
   X(ErrNoDirectDownload,                                                               \
     L"Microsoft ne publie pas de lien direct : la page officielle s'ouvre.",           \
     L"Microsoft publishes no direct link: the official page opens.")                    \
+  X(ToastNoChecksum,                                                                   \
+    L" (Microsoft ne publie pas d'empreinte pour cette image)",                          \
+    L" (Microsoft publishes no checksum for this image)")                                \
   X(ErrChecksum,                                                                        \
     L"Empreinte SHA-256 incorrecte, fichier supprimé. Réessayez.",                      \
     L"SHA-256 checksum mismatch, file deleted. Try again.")                             \

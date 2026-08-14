@@ -5,6 +5,26 @@ et propagee par configure_file a l'interface, a la CLI et aux metadonnees
 Windows.
 
 
+1.1.6 - 2026-08-13
+------------------
+AJOUTE
+- Telechargement direct de Windows en ligne de commande, via les ISO de
+  l'Evaluation Center Microsoft : Windows 11 Enterprise LTSC Evaluation et
+  Windows Server 2022 Evaluation. Ces images sont completes, valables
+  90 jours et ne demandent aucun compte, ce qui correspond exactement a
+  l'usage d'une machine jetable.
+- Microsoft ne publiant pas d'empreinte pour ces images, l'application le
+  dit explicitement au lieu de simuler une verification. L'empreinte reelle
+  du fichier telecharge est calculee et journalisee.
+- L'ISO grand public de Windows 11 reste une redirection vers la page
+  officielle : son lien est genere par session et expire.
+
+CORRIGE
+- La commande "image 0" visait un index invalide. Le convertisseur commun
+  traite zero comme une valeur absente, ce qui convient aux processeurs et a
+  la memoire mais pas a un index de catalogue.
+
+
 1.1.5 - 2026-08-13
 ------------------
 AJOUTE

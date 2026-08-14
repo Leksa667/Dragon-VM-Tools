@@ -10,7 +10,7 @@
 
 **Launch, create and destroy disposable Windows, Linux and Android test machines from one fast native dashboard.**
 
-> Version **1.1.5** · no installer, no account, no telemetry
+> Version **1.1.6** · no installer, no account, no telemetry
 
 ![Dragon VM Tools](docs/screenshot.png)
 
@@ -37,7 +37,7 @@ Créer ou détecter → Lancer un clone jetable → Déposer les fichiers → Te
 - Glisser-déposer vers le partage `DragonDrop` propre à chaque session, transfert Android inclus
 - Mode **hors ligne** réellement appliqué : la carte réseau du clone est coupée
 - Clones LDPlayer prêts à l’emploi : ADB et root activés sur le clone, verrouillage d’écran Android retiré automatiquement
-- **Images officielles téléchargées depuis l’application**, version résolue automatiquement et empreinte SHA-256 vérifiée
+- **Images officielles téléchargées depuis l’application** : Windows 11 Enterprise Eval, Windows Server 2022 Eval, Ubuntu et Debian, version résolue automatiquement et empreinte SHA-256 vérifiée quand l’éditeur en publie une
 - Filtre de recherche, édition des modèles, lancement au clavier (`1`-`9`, `Entrée`), double-clic et CLI automatisable
 - Arrêt propre, nettoyage confirmé et protection stricte des chemins supprimés
 - Diagnostic des moteurs, configuration atomique en UTF-8 et récupération des entrées corrompues

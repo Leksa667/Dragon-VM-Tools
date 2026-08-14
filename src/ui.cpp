@@ -421,7 +421,7 @@ void layout_panel(App &a) {
     push_zone(a, W_PANEL_ISO, rect_of(left + w - 152.0f, y, 120.0f, 36.0f));
     y += 52.0f;
     const auto &catalog = os_catalog();
-    for (size_t i = 0; i < catalog.size() && i < 5; ++i)
+    for (size_t i = 0; i < catalog.size() && i < 6; ++i)
       push_zone(a, W_IMAGE + static_cast<int>(i),
                 rect_of(left + 32.0f + static_cast<float>(i % 3) * 168.0f,
                         y + 18.0f + static_cast<float>(i / 3) * 34.0f, 158.0f,
@@ -1296,12 +1296,12 @@ void draw_panel(App &a) {
     y += 52.0f;
     label(tr(S_OfficialImages), y);
     const auto &catalog = os_catalog();
-    for (size_t i = 0; i < catalog.size() && i < 5; ++i)
+    for (size_t i = 0; i < catalog.size() && i < 6; ++i)
       for (const auto &z : a.zones) {
         if (z.id != W_IMAGE + static_cast<int>(i))
           continue;
         const float ih = hover_of(a, z.id);
-        const bool direct = !catalog[i].checksums.empty();
+        const bool direct = catalog[i].downloadable();
         r.fill_round(z.rect, theme::r_sm,
                      theme::mix(theme::surface, theme::surface_active, ih));
         r.stroke_round(z.rect, theme::r_sm,
@@ -1906,7 +1906,7 @@ void download_image(App &a, size_t index) {
   if (index >= catalog.size())
     return;
   const OsImage image = catalog[index];
-  if (image.checksums.empty()) {
+  if (!image.downloadable()) {
     open_path(a, image.page);
     notify(a, tr(S_ErrNoDirectDownload));
     return;
@@ -1926,7 +1926,8 @@ void download_image(App &a, size_t index) {
 
     if (fs::exists(target, ec)) {
       post_step(*app, tr(S_StepVerifying));
-      if (sha256_of(target, nullptr) == resolved.sha256) {
+      if (resolved.sha256.empty() ||
+          sha256_of(target, nullptr) == resolved.sha256) {
         app->pending_iso = target;
         finish(*app, true, tr(S_ToastImageAlready) + resolved.file_name);
         return;
@@ -1952,7 +1953,16 @@ void download_image(App &a, size_t index) {
     }
 
     post_step(*app, tr(S_StepVerifying));
-    if (sha256_of(target, nullptr) != resolved.sha256) {
+    const std::wstring digest = sha256_of(target, nullptr);
+    if (resolved.sha256.empty()) {
+      append_log(app->store->paths(),
+                 L"Downloaded " + resolved.file_name + L" sha256=" + digest);
+      app->pending_iso = target;
+      finish(*app, true,
+             tr(S_ToastImageReady) + resolved.file_name + tr(S_ToastNoChecksum));
+      return;
+    }
+    if (digest != resolved.sha256) {
       fs::remove(target, ec);
       finish(*app, false, tr(S_ErrChecksum));
       return;
@@ -1963,7 +1973,7 @@ void download_image(App &a, size_t index) {
 }
 
 void activate(App &a, int id) {
-  if (id >= W_IMAGE && id < W_IMAGE + 5) {
+  if (id >= W_IMAGE && id < W_IMAGE + 6) {
     download_image(a, static_cast<size_t>(id - W_IMAGE));
     return;
   }

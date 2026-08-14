@@ -173,7 +173,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
     const auto &catalog = os_catalog();
     for (size_t i = 0; i < catalog.size(); ++i) {
       const auto &image = catalog[i];
-      if (image.checksums.empty()) {
+      if (!image.downloadable()) {
         line(std::to_wstring(i) + L"\t" + image.name + L"\t" + image.page);
         continue;
       }
@@ -181,7 +181,9 @@ int cli(Store &store, int argc, wchar_t **argv) {
       std::wstring error;
       if (resolve_image(image, resolved, error))
         line(std::to_wstring(i) + L"\t" + image.name + L"\t" +
-             resolved.file_name + L"\t" + resolved.sha256.substr(0, 16) + L"…");
+             resolved.file_name + L"\t" +
+             (resolved.sha256.empty() ? std::wstring(L"(sans empreinte officielle)")
+                                      : resolved.sha256.substr(0, 16) + L"..."));
       else
         line(std::to_wstring(i) + L"\t" + image.name + L"\t" + error);
     }
@@ -189,14 +191,19 @@ int cli(Store &store, int argc, wchar_t **argv) {
   }
 
   if (cmd == L"image" && argc >= 3) {
-    const unsigned index = number(argv[2], 999);
+    unsigned index = 999;
+    try {
+      index = static_cast<unsigned>(std::stoul(argv[2]));
+    } catch (...) {
+      index = 999;
+    }
     const auto &catalog = os_catalog();
     if (index >= catalog.size()) {
       line(tr(S_ErrNoImageFound));
       return 2;
     }
     const auto &image = catalog[index];
-    if (image.checksums.empty()) {
+    if (!image.downloadable()) {
       line(tr(S_ErrNoDirectDownload));
       line(tr(S_CliOfficialSite) + image.page);
       return 3;
@@ -227,12 +234,14 @@ int cli(Store &store, int argc, wchar_t **argv) {
       }
       line(L"");
     }
-    if (sha256_of(target, nullptr) != resolved.sha256) {
+    const std::wstring digest = sha256_of(target, nullptr);
+    if (!resolved.sha256.empty() && digest != resolved.sha256) {
       fs::remove(target, ec);
       line(tr(S_ErrChecksum));
       return 5;
     }
     line(tr(S_ToastImageReady) + target.wstring());
+    line(L"sha256 " + digest);
     return 0;
   }
 

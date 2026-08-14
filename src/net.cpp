@@ -101,22 +101,28 @@ unsigned long long content_length(HINTERNET request) {
 
 const std::vector<OsImage> &os_catalog() {
   static const std::vector<OsImage> catalog = {
+      {L"Windows 11 Enterprise Eval", L"Windows 11", L"", L"", L"", L"",
+       L"https://go.microsoft.com/fwlink/p/?LinkID=2289029",
+       L"Windows11_Enterprise_LTSC_Eval_x64.iso",
+       L"https://www.microsoft.com/evalcenter/download-windows-11-enterprise", 5},
+      {L"Windows Server 2022 Eval", L"Windows", L"", L"", L"", L"",
+       L"https://go.microsoft.com/fwlink/p/?LinkID=2195280",
+       L"WindowsServer2022_Eval_x64.iso",
+       L"https://www.microsoft.com/evalcenter/download-windows-server-2022", 5},
       {L"Ubuntu 24.04 Desktop", L"Linux",
        L"https://releases.ubuntu.com/noble/",
        L"https://releases.ubuntu.com/noble/SHA256SUMS", L"ubuntu-",
-       L"-desktop-amd64.iso", L"", 6},
+       L"-desktop-amd64.iso", L"", L"", L"", 6},
       {L"Ubuntu 24.04 Server", L"Linux",
        L"https://releases.ubuntu.com/noble/",
        L"https://releases.ubuntu.com/noble/SHA256SUMS", L"ubuntu-",
-       L"-live-server-amd64.iso", L"", 3},
+       L"-live-server-amd64.iso", L"", L"", L"", 3},
       {L"Debian netinst", L"Linux",
        L"https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/",
        L"https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS",
-       L"debian-", L"-amd64-netinst.iso", L"", 1},
-      {L"Windows 11", L"Windows 11", L"", L"", L"", L"",
+       L"debian-", L"-amd64-netinst.iso", L"", L"", L"", 1},
+      {L"Windows 11 (grand public)", L"Windows 11", L"", L"", L"", L"", L"", L"",
        L"https://www.microsoft.com/software-download/windows11", 6},
-      {L"Windows 10", L"Windows 10", L"", L"", L"", L"",
-       L"https://www.microsoft.com/software-download/windows10", 6},
   };
   return catalog;
 }
@@ -258,6 +264,12 @@ std::wstring sha256_of(const fs::path &file, const ProgressFn &progress) {
 
 bool resolve_image(const OsImage &image, ResolvedImage &out,
                    std::wstring &error) {
+  if (!image.direct_url.empty()) {
+    out.url = image.direct_url;
+    out.file_name = image.direct_name;
+    out.sha256.clear();
+    return true;
+  }
   if (image.checksums.empty()) {
     error = tr(S_ErrNoDirectDownload);
     return false;

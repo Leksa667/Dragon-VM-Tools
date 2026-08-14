@@ -13,8 +13,11 @@ struct OsImage {
     std::wstring checksums;
     std::wstring prefix;
     std::wstring suffix;
+    std::wstring direct_url;
+    std::wstring direct_name;
     std::wstring page;
     unsigned approx_gb = 0;
+    bool downloadable() const { return !checksums.empty() || !direct_url.empty(); }
 };
 
 struct ResolvedImage {
