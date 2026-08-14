@@ -103,6 +103,8 @@ enum : int {
   W_DETECT,
   W_LANG,
   W_BRAND,
+  W_ENGINE = 100,
+  W_ENGINE_LINK = 110,
   W_PANEL_OK = 60,
   W_PANEL_CANCEL,
   W_PANEL_ISO,
@@ -119,7 +121,7 @@ enum : int { ID_EDIT_NAME = 500, ID_EDIT_CPU, ID_EDIT_RAM, ID_EDIT_DISK, ID_EDIT
 
 enum class View { Machines, Session, Diagnostics };
 enum class Kind { Primary, Secondary, Danger, Ghost, Caption, Flag };
-enum class Job { None, Launch, Stop, Clean, Detect, Create, Drop, Probe };
+enum class Job { None, Launch, Stop, Clean, Detect, Create, Drop, Probe, Install };
 enum class PanelKind { None, Create, Edit };
 
 struct Button {
@@ -509,6 +511,28 @@ void build_layout(App &a) {
       a.scroll_max = 0.0f;
   } else {
     a.scroll_max = 0.0f;
+  }
+
+  if (a.view == View::Diagnostics) {
+    const Provider order[3] = {Provider::VMware, Provider::VirtualBox,
+                               Provider::LDPlayer};
+    for (size_t i = 0; i < a.engines.size() && i < 3; ++i) {
+      if (a.engines[i].available)
+        continue;
+      const float top = a.body.top + static_cast<float>(i) * 82.0f;
+      if (idle)
+        push_zone(a, W_ENGINE + static_cast<int>(i),
+                  rect_of(a.body.right - 246.0f, top + 20.0f, 124.0f, 34.0f));
+      auto provider = make_provider(order[i]);
+      if (!provider)
+        continue;
+      const std::wstring url = provider->website();
+      const float width =
+          std::min(a.render.text_width(url, FontCaption) + 4.0f,
+                   a.body.right - 270.0f - (a.body.left + 68.0f));
+      push_zone(a, W_ENGINE_LINK + static_cast<int>(i),
+                rect_of(a.body.left + 68.0f, top + 38.0f, width, 22.0f), false);
+    }
   }
 
   if (a.view == View::Session && !a.session)
@@ -1044,7 +1068,7 @@ void draw_session(App &a) {
   const float column = (width_of(card) - 56.0f) / 4.0f;
   const Str labels[4] = {S_FieldId, S_FieldClone, S_FieldExchange, S_FieldMode};
   const std::wstring values[4] = {
-      s.id, s.provider_ref.empty() ? L"—" : s.provider_ref,
+      s.id, s.provider_ref.empty() ? L"-" : s.provider_ref,
       s.exchange.filename().wstring(),
       s.mode == LaunchMode::Snapshot ? tr(S_ModeSnapshot) : tr(S_ModeClone)};
   for (int i = 0; i < 4; ++i)
@@ -1074,6 +1098,11 @@ void draw_session(App &a) {
               theme::text_dim, AlignCenter);
 }
 
+bool can_install(Provider p) {
+  auto provider = make_provider(p);
+  return provider && !provider->package_id().empty() && winget_path().has_value();
+}
+
 void draw_diagnostics(App &a) {
   Renderer &r = a.render;
   const Provider order[3] = {Provider::VMware, Provider::VirtualBox,
@@ -1091,12 +1120,38 @@ void draw_diagnostics(App &a) {
     r.text(provider_name(order[i]),
            rect_of(row.left + 68.0f, row.top + 16.0f, 240.0f, 22.0f), FontBodyStrong,
            theme::text_hi);
-    r.text(ok ? a.engines[i].executable.wstring() : a.engines[i].detail,
-           D2D1::RectF(row.left + 68.0f, row.top + 38.0f, row.right - 130.0f,
-                       row.top + 60.0f),
-           FontCaption, theme::text_dim);
+    if (ok) {
+      r.text(a.engines[i].executable.wstring(),
+             D2D1::RectF(row.left + 68.0f, row.top + 38.0f, row.right - 270.0f,
+                         row.top + 60.0f),
+             FontCaption, theme::text_dim);
+    } else {
+      for (const auto &z : a.zones) {
+        if (z.id != W_ENGINE_LINK + static_cast<int>(i))
+          continue;
+        auto provider = make_provider(order[i]);
+        if (!provider)
+          break;
+        const float lh = hover_of(a, z.id);
+        const D2D1_COLOR_F ink = theme::mix(theme::text_dim, theme::accent_hi, lh);
+        r.text(provider->website(), z.rect, FontCaption, ink);
+        if (lh > 0.01f)
+          r.fill(rect_of(z.rect.left, z.rect.bottom - 3.0f,
+                         width_of(z.rect) - 4.0f, 1.0f),
+                 theme::alpha(theme::accent_hi, lh));
+      }
+    }
     draw_pill(a, rect_of(row.right - 110.0f, row.top + 24.0f, 86.0f, 26.0f),
               ok ? tr(S_BadgeDetected) : tr(S_BadgeMissing), tint);
+    for (const auto &z : a.zones) {
+      if (z.id != W_ENGINE + static_cast<int>(i))
+        continue;
+      const bool silent = can_install(order[i]);
+      Button b{z.id, silent ? tr(S_Install) : tr(S_OfficialSite),
+               silent ? icon::add : icon::document,
+               silent ? Kind::Secondary : Kind::Ghost, true, z.rect};
+      draw_button(a, b);
+    }
     y += 82.0f;
   }
 
@@ -1432,7 +1487,7 @@ void import_template(App &a) {
              path->wstring().find(L"LDPlayer") != std::wstring::npos) {
     t.provider = Provider::LDPlayer;
     t.source = L"0";
-    t.name = L"LDPlayer — 0";
+    t.name = L"LDPlayer - 0";
     t.os = L"Android";
   } else {
     notify(a, tr(S_ToastBadFormat), true);
@@ -1791,7 +1846,39 @@ void set_view(App &a, View view) {
   position_search(a);
 }
 
+void install_engine(App &a, Provider kind) {
+  auto provider = make_provider(kind);
+  if (!provider)
+    return;
+  if (!can_install(kind)) {
+    open_path(a, provider->website());
+    notify(a, tr(S_ErrNoSilentInstall), true);
+    return;
+  }
+  App *app = &a;
+  run_job(a, Job::Install, [app, kind]() {
+    post_step(*app, tr(S_StepInstalling));
+    std::wstring error;
+    if (!install_provider(kind, error)) {
+      finish(*app, false, error);
+      return;
+    }
+    finish(*app, true, tr(S_ToastInstalled) + provider_name(kind));
+  });
+}
+
 void activate(App &a, int id) {
+  const Provider engine_order[3] = {Provider::VMware, Provider::VirtualBox,
+                                    Provider::LDPlayer};
+  if (id >= W_ENGINE_LINK && id < W_ENGINE_LINK + 3) {
+    if (auto provider = make_provider(engine_order[id - W_ENGINE_LINK]))
+      open_path(a, provider->website());
+    return;
+  }
+  if (id >= W_ENGINE && id < W_ENGINE + 3) {
+    install_engine(a, engine_order[id - W_ENGINE]);
+    return;
+  }
   if (id >= W_CARD_REMOVE) {
     remove_template(a, static_cast<size_t>(id - W_CARD_REMOVE));
     return;
@@ -2134,7 +2221,9 @@ LRESULT CALLBACK window_proc(HWND w, UINT message, WPARAM wp, LPARAM lp) {
   }
 
   case WM_SETCURSOR:
-    if (LOWORD(lp) == HTCLIENT && a.hot == W_BRAND) {
+    if (LOWORD(lp) == HTCLIENT &&
+        (a.hot == W_BRAND ||
+         (a.hot >= W_ENGINE_LINK && a.hot < W_ENGINE_LINK + 3))) {
       SetCursor(LoadCursorW(nullptr, IDC_HAND));
       return TRUE;
     }
@@ -2368,7 +2457,10 @@ LRESULT CALLBACK window_proc(HWND w, UINT message, WPARAM wp, LPARAM lp) {
   case WM_JOB_DONE: {
     std::unique_ptr<std::wstring> text(reinterpret_cast<std::wstring *>(lp));
     a.busy.store(false);
+    const Job finished = a.job;
     a.job = Job::None;
+    if (finished == Job::Install)
+      a.engines = detect_all();
     reload(a);
     notify(a, *text, wp == 0);
     a.layout_dirty = true;
@@ -2440,7 +2532,7 @@ int run_gui(Store &store) {
   App app;
   app.store = &store;
   if (!app.render.create_device_independent()) {
-    MessageBoxW(nullptr, L"Direct2D indisponible sur ce système.",
+    MessageBoxW(nullptr, tr(S_ErrDirect2D),
                 L"Dragon VM Tools", MB_ICONERROR);
     ReleaseMutex(mutex);
     CloseHandle(mutex);

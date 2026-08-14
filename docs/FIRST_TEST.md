@@ -11,7 +11,7 @@ Pour VMware/VirtualBox :
 1. Créez une petite VM Windows ou Linux.
 2. Installez VMware Tools ou VirtualBox Guest Additions.
 3. Vérifiez que la VM démarre normalement.
-4. Éteignez-la complètement — ne la laissez pas suspendue.
+4. Éteignez-la complètement - ne la laissez pas suspendue.
 5. Créez un snapshot nommé par exemple `Clean`.
 
 Pour LDPlayer : utilisez l’instance `0` comme instance maître et fermez-la avant le test.

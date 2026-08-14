@@ -88,6 +88,7 @@ void usage() {
   line(L"Dragon VM Tools " DVM_VERSION_STR);
   line(L"  list | status | doctor | version");
   line(L"  detect");
+  line(L"  install <vmware|vbox|ldplayer>");
   line(L"  template import <chemin|index LDPlayer> [--provider ldplayer]");
   line(L"  create --name <nom> [--provider vbox|vmware|ldplayer] [--iso <fichier>]");
   line(L"         [--cpu N] [--ram Mo] [--disk Go] [--os windows11|windows10|linux]");
@@ -117,7 +118,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
   if (cmd == L"status") {
     auto s = store.load_session();
     if (!s) {
-      line(L"Aucune session active.");
+      line(tr(S_CliNoActiveSession));
       return 0;
     }
     line(s->id + L"\t" + state_name(s->state) + L"\t" +
@@ -136,6 +137,34 @@ int cli(Store &store, int argc, wchar_t **argv) {
         ++missing;
     }
     return missing ? 3 : 0;
+  }
+
+  if (cmd == L"install" && argc >= 3) {
+    const std::wstring engine = argv[2];
+    const Provider kind =
+        _wcsicmp(engine.c_str(), L"vmware") == 0     ? Provider::VMware
+        : _wcsicmp(engine.c_str(), L"ldplayer") == 0 ? Provider::LDPlayer
+        : _wcsicmp(engine.c_str(), L"vbox") == 0 ||
+                _wcsicmp(engine.c_str(), L"virtualbox") == 0
+            ? Provider::VirtualBox
+            : Provider::Unknown;
+    auto provider = make_provider(kind);
+    if (!provider) {
+      line(tr(S_CliUnknownEngine));
+      return 2;
+    }
+    if (provider->detect().available) {
+      line(provider_name(kind) + tr(S_CliAlreadyInstalled));
+      return 0;
+    }
+    std::wstring error;
+    if (install_provider(kind, error)) {
+      line(tr(S_CliInstalled) + provider_name(kind));
+      return 0;
+    }
+    line(error);
+    line(tr(S_CliOfficialSite) + provider->website());
+    return 3;
   }
 
   if (cmd == L"detect") {
@@ -160,7 +189,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
       ++added;
     }
     if (!added) {
-      line(L"Aucune machine supplémentaire détectée.");
+      line(tr(S_ToastNothingFound));
       return 0;
     }
     std::wstring error;
@@ -178,7 +207,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
     if (_wcsicmp(forced.c_str(), L"ldplayer") == 0) {
       t.provider = Provider::LDPlayer;
       t.source = argv[3];
-      t.name = L"LDPlayer — " + std::wstring(argv[3]);
+      t.name = L"LDPlayer - " + std::wstring(argv[3]);
       t.os = L"Android";
     } else {
       const fs::path path = fs::absolute(argv[3]);
@@ -188,8 +217,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
         t.provider = Provider::VirtualBox;
       std::error_code ec;
       if (t.provider == Provider::Unknown || !fs::exists(path, ec)) {
-        line(L"Fichier .vmx ou .vbox invalide. Pour LDPlayer, ajoutez "
-             L"--provider ldplayer.");
+        line(tr(S_CliBadImport));
         return 2;
       }
       t.source = path;
@@ -201,7 +229,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
       line(error);
       return 5;
     }
-    line(L"Modèle importé: " + t.id);
+    line(tr(S_CliTemplateImported) + t.id);
     return 0;
   }
 
@@ -209,7 +237,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
     CreateSpec spec;
     spec.name = option(argc, argv, L"--name");
     if (spec.name.empty()) {
-      line(L"--name est obligatoire.");
+      line(tr(S_CliNameRequired));
       return 2;
     }
     const std::wstring engine = option(argc, argv, L"--provider", L"vbox");
@@ -243,18 +271,18 @@ int cli(Store &store, int argc, wchar_t **argv) {
       line(error);
       return 5;
     }
-    line(L"Machine créée: " + created.id + L"\t" + created.source.wstring());
+    line(tr(S_CliMachineCreated) + created.id + L"\t" + created.source.wstring());
     return 0;
   }
 
   if (cmd == L"launch" && argc >= 3) {
     if (store.load_session()) {
-      line(L"Une session existe déjà. Utilisez cleanup.");
+      line(tr(S_CliSessionExists));
       return 4;
     }
     const Template *found = find_template(templates, argv[2]);
     if (!found) {
-      line(L"Modèle introuvable.");
+      line(tr(S_CliTemplateNotFound));
       return 2;
     }
     Template t = *found;
@@ -284,7 +312,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
       if (std::wstring(argv[i]) == L"--file") {
         const fs::path source = argv[++i];
         if (!fs::exists(source, ec)) {
-          line(L"Fichier à transférer introuvable.");
+          line(tr(S_CliFileNotFound));
           return 2;
         }
         if (fs::is_directory(source, ec))
@@ -295,7 +323,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
           fs::copy_file(source, s.exchange / source.filename(),
                         fs::copy_options::overwrite_existing, ec);
         if (ec) {
-          line(L"Copie vers Exchange impossible.");
+          line(tr(S_CliCopyFailed));
           return 5;
         }
       }
@@ -311,7 +339,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
       line(error);
       return 5;
     }
-    line(L"Session lancée: " + s.id);
+    line(tr(S_CliSessionStarted) + s.id);
     return 0;
   }
 
@@ -320,7 +348,7 @@ int cli(Store &store, int argc, wchar_t **argv) {
     if (!s) {
       if (cmd == L"cleanup")
         return 0;
-      line(L"Aucune session.");
+      line(tr(S_CliNoSession));
       return 2;
     }
     const Provider kind = provider_of(*s, templates);

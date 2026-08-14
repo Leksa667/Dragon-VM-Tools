@@ -76,6 +76,7 @@ private:
 inline constexpr unsigned long kTimeoutQuick = 60000;
 inline constexpr unsigned long kTimeoutControl = 180000;
 inline constexpr unsigned long kTimeoutCreate = 600000;
+inline constexpr unsigned long kTimeoutInstall = 1800000;
 
 struct ProcessResult {
     bool started = false;
@@ -89,6 +90,7 @@ struct ProcessResult {
 
 ProcessResult run_process(const fs::path& exe, const std::wstring& args, bool wait,
                           bool hidden = false, unsigned long timeout_ms = kTimeoutQuick);
+bool file_present(const fs::path& path);
 std::optional<fs::path> find_executable(std::initializer_list<fs::path> paths);
 std::optional<std::wstring> read_registry_string(void* root, const std::wstring& key,
                                                  const std::wstring& value);

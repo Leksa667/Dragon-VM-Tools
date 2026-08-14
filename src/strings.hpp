@@ -49,6 +49,15 @@ namespace dvm {
   X(BadgeRunning, L"EN COURS", L"RUNNING")                                             \
   X(BadgeDetected, L"DÉTECTÉ", L"DETECTED")                                            \
   X(BadgeMissing, L"ABSENT", L"MISSING")                                               \
+  X(Install, L"Installer", L"Install")                                                 \
+  X(OfficialSite, L"Site officiel", L"Official site")                                  \
+  X(StepInstalling, L"Installation du moteur…", L"Installing the engine…")             \
+  X(ToastInstalled, L"Moteur installé : ", L"Engine installed: ")                      \
+  X(ErrInstall, L"Installation impossible", L"Installation failed")                    \
+  X(ErrNoSilentInstall,                                                                \
+    L"Ce moteur ne peut pas être installé automatiquement : ouvrez le site "           \
+    L"officiel.",                                                                       \
+    L"This engine cannot be installed automatically: open the official site.")          \
                                                                                        \
   X(NoSession, L"Aucune session", L"No session")                                       \
   X(HostIntact,                                                                        \
@@ -56,8 +65,8 @@ namespace dvm {
     L"The host stays untouched until a clone is started.")                              \
   X(ActiveClone, L"Clone temporaire actif", L"Temporary clone active")                 \
   X(NoCloneCreated,                                                                    \
-    L"Aucun clone créé — nettoyez la session",                                          \
-    L"No clone created — clean up the session")                                         \
+    L"Aucun clone créé - nettoyez la session",                                          \
+    L"No clone created - clean up the session")                                         \
   X(HintLdCopy,                                                                        \
     L" Vérifiez que l'instance source existe et qu'elle est éteinte, et que le nom "    \
     L"reste court.",                                                                    \
@@ -117,16 +126,16 @@ namespace dvm {
     L"Modèle retiré. Aucun fichier de machine n'a été supprimé.",                       \
     L"Template removed. No machine file was deleted.")                                  \
   X(ToastSessionReady,                                                                 \
-    L"Session active — déposez vos fichiers.",                                          \
-    L"Session active — drop your files.")                                               \
+    L"Session active - déposez vos fichiers.",                                          \
+    L"Session active - drop your files.")                                               \
   X(ToastSessionStopped,                                                               \
     L"Session arrêtée. Conservez-la ou nettoyez-la.",                                   \
     L"Session stopped. Keep it or clean it up.")                                        \
   X(ToastSessionCleaned, L"Session temporaire supprimée.", L"Temporary session removed.") \
   X(ToastCreated, L"Machine créée : ", L"Machine created: ")                           \
   X(ToastBusy,                                                                          \
-    L"Opération en cours — patientez avant de quitter.",                                \
-    L"Operation running — wait before closing.")                                        \
+    L"Opération en cours - patientez avant de quitter.",                                \
+    L"Operation running - wait before closing.")                                        \
   X(ToastSessionExists,                                                                \
     L"Une session existe déjà. Nettoyez-la avant d'en lancer une autre.",               \
     L"A session already exists. Clean it up before starting another one.")              \
@@ -235,7 +244,46 @@ namespace dvm {
     L"vmware-vdiskmanager.exe not found next to vmrun.")                                \
   X(ErrFolderCreate, L"Impossible de créer le dossier de la machine.",                  \
     L"The machine folder could not be created.")                                        \
-  X(ErrVmxUnreadable, L"Fichier .vmx illisible : ", L"Unreadable .vmx file: ")
+  X(ErrVmxUnreadable, L"Fichier .vmx illisible : ", L"Unreadable .vmx file: ")       \
+  X(ErrWrite, L"Écriture impossible : ", L"Cannot write: ")                           \
+  X(ErrWriteCut, L"Écriture interrompue : ", L"Write interrupted: ")                  \
+  X(ErrAtomicReplace, L"Remplacement atomique refusé (erreur ",                        \
+    L"Atomic replace refused (error ")                                                 \
+  X(ErrSessionPath, L"Chemin de session refusé.", L"Session path refused.")           \
+  X(ErrSessionDir, L"Répertoire de session impossible à créer.",                       \
+    L"The session directory could not be created.")                                    \
+  X(ErrManifest, L"Manifeste de session impossible à écrire.",                         \
+    L"The session manifest could not be written.")                                     \
+  X(ErrDeleteRefused,                                                                  \
+    L"Refus de supprimer un chemin non géré ou un manifeste incohérent.",              \
+    L"Refusing to delete an unmanaged path or an inconsistent manifest.")               \
+  X(ErrSessionRemove, L"Suppression du dossier de session refusée : ",                 \
+    L"Session folder deletion refused: ")                                               \
+  X(ErrPointerRemove,                                                                  \
+    L"Clone supprimé, mais pointeur de session impossible à retirer.",                  \
+    L"Clone deleted, but the session pointer could not be removed.")                    \
+  X(ErrDirect2D, L"Direct2D indisponible sur ce système.",                              \
+    L"Direct2D is unavailable on this system.")                                         \
+  X(CliAlreadyInstalled, L" est déjà installé.", L" is already installed.")            \
+  X(CliInstalled, L"Installé : ", L"Installed: ")                                      \
+  X(CliUnknownEngine, L"Moteur inconnu : vmware | vbox | ldplayer",                     \
+    L"Unknown engine: vmware | vbox | ldplayer")                                        \
+  X(CliOfficialSite, L"Site officiel : ", L"Official site: ")                          \
+  X(CliNoActiveSession, L"Aucune session active.", L"No active session.")              \
+  X(CliNoSession, L"Aucune session.", L"No session.")                                  \
+  X(CliSessionStarted, L"Session lancée : ", L"Session started: ")                     \
+  X(CliTemplateImported, L"Modèle importé : ", L"Template imported: ")                 \
+  X(CliMachineCreated, L"Machine créée : ", L"Machine created: ")                      \
+  X(CliSessionExists, L"Une session existe déjà. Utilisez cleanup.",                    \
+    L"A session already exists. Use cleanup.")                                          \
+  X(CliTemplateNotFound, L"Modèle introuvable.", L"Template not found.")               \
+  X(CliFileNotFound, L"Fichier à transférer introuvable.",                              \
+    L"The file to transfer was not found.")                                             \
+  X(CliCopyFailed, L"Copie vers Exchange impossible.", L"Copy to Exchange failed.")    \
+  X(CliNameRequired, L"--name est obligatoire.", L"--name is required.")               \
+  X(CliBadImport,                                                                       \
+    L"Fichier .vmx ou .vbox invalide. Pour LDPlayer, ajoutez --provider ldplayer.",     \
+    L"Invalid .vmx or .vbox file. For LDPlayer, add --provider ldplayer.")
 
 enum Str {
 #define DVM_ENUM(name, fr, en) S_##name,

@@ -46,11 +46,15 @@ public:
     virtual std::vector<VmCandidate> discover() const { return {}; }
     virtual bool supports_create() const { return false; }
     virtual bool create(const CreateSpec&, Template&, std::wstring& error) const;
+    virtual std::wstring package_id() const { return {}; }
+    virtual std::wstring website() const = 0;
 };
 
 std::unique_ptr<IVmProvider> make_provider(Provider p);
 std::vector<ProviderStatus> detect_all();
 std::vector<VmCandidate> discover_all();
+std::optional<fs::path> winget_path();
+bool install_provider(Provider p, std::wstring& error);
 std::wstring describe_failure(const ProcessResult& result, std::wstring_view action);
 inline std::wstring describe_failure(const ProcessResult& result, Str action) {
     return describe_failure(result, tr(action));

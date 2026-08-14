@@ -1,0 +1,140 @@
+Dragon VM Tools - suivi de version
+Versionnage semantique MAJEURE.MINEURE.CORRECTIF.
+La version est definie une seule fois dans CMakeLists.txt (project VERSION)
+et propagee par configure_file a l'interface, a la CLI et aux metadonnees
+Windows.
+
+
+1.1.4 - 2026-08-13
+------------------
+AJOUTE
+- Installation des moteurs manquants depuis la vue Diagnostic et depuis la CLI
+  (commande "install"). VirtualBox s'installe automatiquement via winget
+  (Oracle.VirtualBox). VMware Workstation et LDPlayer ne sont pas distribues
+  par winget : l'application redirige vers leur site officiel.
+- Les adresses des sites officiels affichees sous les moteurs absents sont
+  cliquables, avec soulignement au survol et curseur main.
+- Pastilles d'etat en tete du README et capture de l'interface.
+
+CORRIGE
+- winget.exe est un alias d'execution : un point d'analyse de zero octet sur
+  lequel std::filesystem::exists renvoie faux. La detection echouait donc, et
+  run_process refusait de le lancer. Le test d'existence passe par
+  GetFileAttributesW.
+- Traductions incompletes. Les libelles d'etat des moteurs, toutes les erreurs
+  de stockage, le message d'absence de Direct2D et l'integralite des sorties
+  de la CLI etaient codes en dur en francais et restaient en francais quand
+  l'interface passait en anglais. Tout passe desormais par la table unique.
+- Les messages internes de journalisation sont en anglais.
+
+MODIFIE
+- Suppression de tous les tirets cadratins du projet, code et documentation.
+- CHANGELOG.md remplace par ce fichier Version.txt.
+
+
+1.1.3 - 2026-08-13
+------------------
+CORRIGE
+- ADB et le mode root etaient desactives sur les clones LDPlayer, herites du
+  modele. Le transfert de fichiers vers Android ne pouvait pas fonctionner :
+  adb ne voyait aucun appareil. La configuration du clone est corrigee apres
+  la copie, avant le demarrage. Le modele maitre n'est jamais modifie.
+- La suppression d'un clone LDPlayer etait lancee avant son arret effectif,
+  laissant environ trois gigaoctets residuels et faisant reapparaitre une
+  instance par defaut. L'arret reel est attendu.
+
+AJOUTE
+- Retrait automatique du verrouillage d'ecran Android sur les clones. Un
+  schema herite du modele rendait la machine jetable inutilisable, et un
+  schema est stocke hache donc impossible a afficher. Le verrou est supprime
+  puis le framework Android redemarre. Ignore si aucun verrou n'est present.
+
+
+1.1.2 - 2026-08-13
+------------------
+CORRIGE
+- ldconsole copy cree bien l'instance mais renvoie un code de sortie non nul.
+  Le lancement etait declare en echec, provider_ref restait vide et le clone
+  devenait orphelin. Le succes est verifie en relisant la liste des instances.
+- Une session dont le clonage avait echoue ne pouvait plus jamais etre arretee
+  ni nettoyee. L'arret et la destruction retrouvent le clone a partir de
+  l'identifiant de session, y compris sous son ancien nom.
+- Arret et destruction idempotents sur les trois moteurs.
+- Noms de clones raccourcis et alphanumeriques.
+- Codes de sortie negatifs affiches signes.
+- Le panneau d'etat n'annonce plus un clone actif quand il n'y en a pas.
+
+
+1.1.1 - 2026-08-13
+------------------
+AJOUTE
+- Signature sonore a l'ouverture et a la fermeture, generee en memoire, aucun
+  fichier embarque. Jouee 1,3 s apres l'affichage, et a l'envers a la
+  fermeture. La fenetre est masquee des le clic et le processus attend la fin
+  du son.
+- La pastille de la barre laterale affiche LKS et ouvre github.com/Leksa667.
+
+MODIFIE
+- Licence MIT.
+- Suppression de tous les commentaires du code. Les points qui evitaient une
+  regression sont conserves dans docs/ARCHITECTURE.md.
+
+
+1.1.0 - 2026-08-13
+------------------
+CORRIGE
+- Perte definitive de session. La session ne memorisait pas son moteur :
+  modele retire, make_provider retombait sur l'adaptateur LDPlayer et pilotait
+  un clone VMware ou VirtualBox avec ldconsole. Le moteur est persiste et
+  make_provider(Unknown) renvoie nullptr.
+- Corruption silencieuse de la configuration. std::wofstream tronquait
+  templates.tsv au premier caractere hors Latin-1. Tout passe en UTF-8.
+- Gel definitif de l'application. Les commandes moteur attendaient sans
+  limite. Chaque commande a un delai maximal et le processus est termine au
+  depassement.
+- Sortie des moteurs capturee et jointe aux erreurs et au journal.
+- Identifiants sans collision.
+- Clones VMware retires de l'inventaire Workstation.
+- Dossier distant cree avant tout push LDPlayer.
+- Nom de machine VirtualBox lu dans le XML du .vbox.
+- Copie du glisser-deposer sortie du thread de dessin.
+
+AJOUTE
+- Interface bilingue francais / anglais, drapeaux vectoriels, raccourci
+  Ctrl+L, choix memorise.
+- Creation de machine depuis l'application et la CLI.
+- Detection automatique des machines deja installees.
+- Mode snapshot en alternative au clone lie.
+- Edition d'un modele.
+- cpu, ram_mb et offline reellement appliques au demarrage.
+- Filtre de recherche.
+- Mode portable.
+
+MODIFIE
+- Detection des moteurs par le registre puis l'environnement.
+- Elevation UAC non exigee par defaut.
+- app.manifest reellement embarque.
+
+OPTIMISE
+- Mise en page reconstruite sur peremption au lieu de chaque mouvement de
+  souris, largeurs de texte et pinceau de degrade memorises, ombres allegees.
+- Detection d'un moteur memorisee par adaptateur.
+
+
+1.0.3 - 2026-08-12
+------------------
+- Interface reecrite en Direct2D/DirectWrite, barre de titre personnalisee,
+  navigation laterale a trois vues.
+- Animations, operations longues sur un thread dedie, navigation clavier
+  complete, prise en charge DPI par moniteur.
+
+
+1.0.2 - 2026-08-12
+------------------
+- README complet, tutoriel guide, interface modernisee, rotation du journal.
+
+
+1.0.1 et 1.0.0 - 2026-08-12
+---------------------------
+- Premiere version : lanceur, adaptateurs VMware, VirtualBox et LDPlayer,
+  sessions jetables, glisser-deposer, CLI.

@@ -1,8 +1,18 @@
 # Dragon VM Tools
 
+![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4?style=for-the-badge&logo=windows11)
+![Direct2D](https://img.shields.io/badge/UI-Direct2D-E23237?style=for-the-badge)
+![Build](https://img.shields.io/badge/build-Release-2EA44F?style=for-the-badge)
+![Providers](https://img.shields.io/badge/providers-VMware%20%7C%20VirtualBox%20%7C%20LDPlayer-FF9900?style=for-the-badge)
+![License](https://img.shields.io/badge/license-MIT-brightgreen?style=for-the-badge)
+![Author](https://img.shields.io/badge/by-Leksa667-8A2BE2?style=for-the-badge)
+
 **Launch, create and destroy disposable Windows, Linux and Android test machines from one fast native dashboard.**
 
-> Version **1.1.3** · Windows 10/11 x64 · C++20 · Direct2D · MIT · no installer, no account, no telemetry
+> Version **1.1.4** · no installer, no account, no telemetry
+
+![Dragon VM Tools](docs/screenshot.png)
 
 [Français](#français) · [English](#english)
 
@@ -27,7 +37,7 @@ Créer ou détecter → Lancer un clone jetable → Déposer les fichiers → Te
 - Glisser-déposer vers le partage `DragonDrop` propre à chaque session, transfert Android inclus
 - Mode **hors ligne** réellement appliqué : la carte réseau du clone est coupée
 - Clones LDPlayer prêts à l’emploi : ADB et root activés sur le clone, verrouillage d’écran Android retiré automatiquement
-- Filtre de recherche, édition des modèles, lancement au clavier (`1`–`9`, `Entrée`), double-clic et CLI automatisable
+- Filtre de recherche, édition des modèles, lancement au clavier (`1`-`9`, `Entrée`), double-clic et CLI automatisable
 - Arrêt propre, nettoyage confirmé et protection stricte des chemins supprimés
 - Diagnostic des moteurs, configuration atomique en UTF-8 et récupération des entrées corrompues
 
@@ -45,7 +55,7 @@ Le tutoriel détaillé bilingue se trouve dans [Premier test / First test](docs/
 
 | Touche | Action |
 |---|---|
-| `1`–`9` | Sélectionner une machine |
+| `1`-`9` | Sélectionner une machine |
 | `Entrée` | Lancer la session |
 | `F2` | Modifier le modèle sélectionné |
 | `Suppr` | Retirer le modèle du lanceur |
@@ -67,9 +77,9 @@ Dragon VM Tools is a lightweight Windows launcher for developers who repeatedly 
 |---|---|---|---|---|---|
 | VMware Workstation | `.vmx` | `vmrun clone … linked` | `revertToSnapshot` | `.vmx` + `vmware-vdiskmanager` | Shared folder `DragonDrop` |
 | Oracle VirtualBox | `.vbox` | `clonevm --options link` | `snapshot restore` | `createvm` + `createmedium` | Shared folder `DragonDrop` |
-| LDPlayer 9 | Instance name/index | `ldconsole copy` | — | `ldconsole add` | Push to `/sdcard/Download/DragonDrop` |
+| LDPlayer 9 | Instance name/index | `ldconsole copy` | - | `ldconsole add` | Push to `/sdcard/Download/DragonDrop` |
 
-Executables are located through the Windows registry, then environment variables, then well-known install paths — installs outside `C:` are detected. A missing provider never prevents the application from starting.
+Executables are located through the Windows registry, then environment variables, then well-known install paths - installs outside `C:` are detected. A missing provider never prevents the application from starting.
 
 ## Command line
 
@@ -156,7 +166,7 @@ tests/              Storage, encoding, safety and process regression tests
 docs/               Architecture, tutorial and release procedure
 ```
 
-Read [Architecture and scalability](docs/ARCHITECTURE.md) before adding a provider. Release history lives in [CHANGELOG.md](CHANGELOG.md); maintainers follow [the release checklist](docs/RELEASING.md).
+Read [Architecture and scalability](docs/ARCHITECTURE.md) before adding a provider. Release history lives in [Version.txt](Version.txt); maintainers follow [the release checklist](docs/RELEASING.md).
 
 ## Contributing
 
@@ -174,6 +184,6 @@ When reporting a bug, include the provider and version, the guest OS, reproducti
 
 ## License
 
-Released under the [MIT License](LICENSE) — use, modify and redistribute freely, including commercially, as long as the copyright notice is kept.
+Released under the [MIT License](LICENSE) - use, modify and redistribute freely, including commercially, as long as the copyright notice is kept.
 
 VMware Workstation, Oracle VirtualBox and LDPlayer are third-party products governed by their own licenses. Dragon VM Tools only drives their public command-line tools; it bundles and redistributes none of them.

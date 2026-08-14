@@ -1,4 +1,5 @@
 #include "core.hpp"
+#include "strings.hpp"
 #include <atomic>
 #include <fstream>
 #include <shlobj.h>
@@ -110,20 +111,20 @@ bool write_text_atomic(const fs::path &path, std::wstring_view content,
   {
     std::ofstream file(tmp, std::ios::binary | std::ios::trunc);
     if (!file) {
-      error = L"Écriture impossible : " + path.filename().wstring();
+      error = tr(S_ErrWrite) + path.filename().wstring();
       return false;
     }
     const std::string bytes = to_utf8(content);
     file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
     file.flush();
     if (!file) {
-      error = L"Écriture interrompue : " + path.filename().wstring();
+      error = tr(S_ErrWriteCut) + path.filename().wstring();
       return false;
     }
   }
   if (!MoveFileExW(tmp.c_str(), path.c_str(),
                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-    error = L"Remplacement atomique refusé (erreur " +
+    error = tr(S_ErrAtomicReplace) +
             std::to_wstring(GetLastError()) + L").";
     std::error_code ec;
     fs::remove(tmp, ec);
@@ -329,7 +330,7 @@ std::vector<Template> Store::load_templates() const {
     if (x.size() >= 10)
       t.snapshot = x[9];
     if (t.id.empty() || t.name.empty() || t.provider == Provider::Unknown) {
-      append_log(paths_, L"Ligne de configuration ignorée car invalide.");
+      append_log(paths_, L"Invalid configuration row ignored.");
       continue;
     }
     if (t.cpu == 0)
@@ -377,7 +378,7 @@ std::optional<Session> Store::load_session() const {
     s.mode = x[8] == L"snapshot" ? LaunchMode::Snapshot : LaunchMode::Clone;
   if (s.id.empty() || !is_descendant(s.root, paths_.sessions) ||
       !is_descendant(s.exchange, s.root)) {
-    append_log(paths_, L"Fichier de session invalide ignoré.");
+    append_log(paths_, L"Invalid session file ignored.");
     return {};
   }
   return s;
@@ -385,18 +386,18 @@ std::optional<Session> Store::load_session() const {
 
 bool Store::save_session(const Session &s, std::wstring &e) const {
   if (!is_descendant(s.root, paths_.sessions)) {
-    e = L"Chemin de session refusé.";
+    e = tr(S_ErrSessionPath);
     return false;
   }
   std::error_code ec;
   fs::create_directories(s.root, ec);
   if (ec) {
-    e = L"Répertoire de session impossible à créer.";
+    e = tr(S_ErrSessionDir);
     return false;
   }
   std::wstring ignored;
   if (!write_text_atomic(s.root / L".dragon-session", s.id, ignored)) {
-    e = L"Manifeste de session impossible à écrire.";
+    e = tr(S_ErrManifest);
     return false;
   }
   const std::wstring text =
@@ -417,19 +418,19 @@ bool Store::clear_session(const Session &s, std::wstring &e) const {
   }
   if (!is_descendant(s.root, paths_.sessions) || marker_id.empty() ||
       marker_id != s.id) {
-    e = L"Refus de supprimer un chemin non géré ou un manifeste incohérent.";
+    e = tr(S_ErrDeleteRefused);
     return false;
   }
   std::error_code ec;
   fs::remove_all(s.root, ec);
   if (ec) {
     const auto m = ec.message();
-    e = L"Suppression du dossier de session refusée : " + from_bytes(m);
+    e = tr(S_ErrSessionRemove) + from_bytes(m);
     return false;
   }
   fs::remove(paths_.root / L"active.session", ec);
   if (ec) {
-    e = L"Clone supprimé, mais pointeur de session impossible à retirer.";
+    e = tr(S_ErrPointerRemove);
     return false;
   }
   return true;
@@ -462,9 +463,8 @@ bool Store::save_settings(const Settings &s, std::wstring &e) const {
 ProcessResult run_process(const fs::path &exe, const std::wstring &args, bool wait,
                           bool hidden, unsigned long timeout_ms) {
   ProcessResult r;
-  std::error_code ec;
-  if (!fs::exists(exe, ec)) {
-    r.error = L"Exécutable absent : " + exe.wstring();
+  if (!file_present(exe)) {
+    r.error = L"Executable not found: " + exe.wstring();
     return r;
   }
 
@@ -549,10 +549,17 @@ ProcessResult run_process(const fs::path &exe, const std::wstring &args, bool wa
   return r;
 }
 
+bool file_present(const fs::path &p) {
+  if (p.empty())
+    return false;
+  const DWORD attributes = GetFileAttributesW(p.c_str());
+  return attributes != INVALID_FILE_ATTRIBUTES &&
+         !(attributes & FILE_ATTRIBUTE_DIRECTORY);
+}
+
 std::optional<fs::path> find_executable(std::initializer_list<fs::path> ps) {
-  std::error_code ec;
   for (const auto &p : ps)
-    if (!p.empty() && fs::exists(p, ec))
+    if (file_present(p))
       return p;
   return {};
 }

@@ -191,6 +191,10 @@ private:
 
 class VMwareProvider final : public CachedProvider {
 public:
+  std::wstring website() const override {
+    return L"https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion";
+  }
+
   Provider kind() const override { return Provider::VMware; }
 
   ProviderStatus probe() const override {
@@ -204,7 +208,7 @@ public:
          L"C:\\Program Files (x86)\\VMware\\VMware Workstation\\vmrun.exe",
          L"C:\\Program Files\\VMware\\VMware Workstation\\vmrun.exe"});
     return {found.has_value(), found.value_or(L""),
-            found ? L"vmrun détecté" : L"VMware Workstation absent"};
+            found ? L"vmrun detected" : L"VMware Workstation not installed"};
   }
 
   bool validate(const Template &t, std::wstring &e) const override {
@@ -303,7 +307,7 @@ public:
         run_process(tool(), L"-T ws deleteVM " + quote_arg(s.provider_ref), true,
                     true, kTimeoutControl);
     if (!result.ok() && !already_gone(result.output))
-      append_log(p, L"deleteVM VMware refusé : " + last_lines(result.output, 2));
+      append_log(p, L"VMware deleteVM refused: " + last_lines(result.output, 2));
     return true;
   }
 
@@ -453,6 +457,12 @@ private:
 
 class VBoxProvider final : public CachedProvider {
 public:
+  std::wstring package_id() const override { return L"Oracle.VirtualBox"; }
+
+  std::wstring website() const override {
+    return L"https://www.virtualbox.org/wiki/Downloads";
+  }
+
   Provider kind() const override { return Provider::VirtualBox; }
 
   ProviderStatus probe() const override {
@@ -464,7 +474,7 @@ public:
          join(env(L"ProgramFiles"), L"Oracle\\VirtualBox\\VBoxManage.exe"),
          L"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe"});
     return {found.has_value(), found.value_or(L""),
-            found ? L"VBoxManage détecté" : L"VirtualBox absent"};
+            found ? L"VBoxManage detected" : L"VirtualBox not installed"};
   }
 
   bool validate(const Template &t, std::wstring &e) const override {
@@ -698,7 +708,7 @@ private:
     auto taken = run_process(tool(),
                              L"snapshot " + quote_arg(machine) + L" take " +
                                  quote_arg(name) + L" --description " +
-                                 quote_arg(L"Point de départ Dragon VM Tools"),
+                                 quote_arg(L"Dragon VM Tools base point"),
                              true, true, kTimeoutCreate);
     if (!taken.ok()) {
       e = describe_failure(taken,
@@ -740,6 +750,8 @@ private:
 
 class LDProvider final : public CachedProvider {
 public:
+  std::wstring website() const override { return L"https://www.ldplayer.net/"; }
+
   Provider kind() const override { return Provider::LDPlayer; }
 
   ProviderStatus probe() const override {
@@ -761,8 +773,8 @@ public:
     std::error_code ec;
     for (const auto &candidate : candidates)
       if (fs::exists(candidate, ec))
-        return {true, candidate, L"LDPlayer détecté"};
-    return {false, L"", L"LDPlayer absent"};
+        return {true, candidate, L"LDPlayer detected"};
+    return {false, L"", L"LDPlayer not installed"};
   }
 
   bool validate(const Template &t, std::wstring &e) const override {
@@ -1114,13 +1126,13 @@ bool IVmProvider::create(const CreateSpec &, Template &, std::wstring &e) const 
 std::wstring describe_failure(const ProcessResult &r, std::wstring_view action) {
   std::wstring message(action);
   if (r.timed_out)
-    message += L" : délai dépassé, le moteur ne répond pas.";
+    message += tr(S_ErrTimedOut);
   else if (!r.error.empty())
     message += L" : " + r.error;
   else
-    message += L" (code " + exit_code_text(r.exit_code) + L").";
+    message += tr(S_ErrCode) + exit_code_text(r.exit_code) + L").";
   if (const auto tail = last_lines(r.output, 2); !tail.empty())
-    message += L" — " + tail;
+    message += L" - " + tail;
   return message;
 }
 
@@ -1142,6 +1154,37 @@ std::vector<ProviderStatus> detect_all() {
   for (auto p : {Provider::VMware, Provider::VirtualBox, Provider::LDPlayer})
     r.push_back(make_provider(p)->detect());
   return r;
+}
+
+std::optional<fs::path> winget_path() {
+  return find_executable(
+      {join(env(L"LOCALAPPDATA"), L"Microsoft\\WindowsApps\\winget.exe"),
+       join(env(L"ProgramFiles"), L"WindowsApps\\winget.exe")});
+}
+
+bool install_provider(Provider p, std::wstring &error) {
+  auto provider = make_provider(p);
+  if (!provider) {
+    error = tr(S_ToastUnknownProvider);
+    return false;
+  }
+  const std::wstring package = provider->package_id();
+  const auto tool = winget_path();
+  if (package.empty() || !tool) {
+    error = tr(S_ErrNoSilentInstall);
+    return false;
+  }
+  auto result = run_process(*tool,
+                            L"install --id " + quote_arg(package) +
+                                L" --exact --source winget --silent "
+                                L"--accept-source-agreements "
+                                L"--accept-package-agreements "
+                                L"--disable-interactivity",
+                            true, true, kTimeoutInstall);
+  if (result.ok() || contains_ci(result.output, L"already installed"))
+    return true;
+  error = describe_failure(result, S_ErrInstall);
+  return false;
 }
 
 std::vector<VmCandidate> discover_all() {
