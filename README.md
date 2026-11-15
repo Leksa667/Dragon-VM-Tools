@@ -66,6 +66,8 @@ Le tutoriel détaillé bilingue se trouve dans [Premier test / First test](docs/
 | `Ctrl+L` | Changer de langue |
 | `F5` | Actualiser |
 
+
+
 ---
 
 ## English
